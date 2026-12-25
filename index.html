@@ -9,8 +9,8 @@
 :root{--bg:#0e0e0f;--txt:#f4f1ea;--mut:#a9a59c;--acc:#ff8f2e;--line:#2c2c2f}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1100px;margin:0 auto;padding:20px 16px 12px}
-h1{margin:0 0 4px;font-size:clamp(1.8rem,5vw,3rem);font-weight:500;letter-spacing:-.02em}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 10px}
+h1{margin:0 0 2px;font-size:clamp(1.6rem,4.5vw,2.4rem);font-weight:500;letter-spacing:-.02em}
 .sub{margin:0 0 14px;color:var(--mut)}
 .formules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
 .formules button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:60px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#161618;color:var(--txt);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
@@ -20,6 +20,7 @@ h1{margin:0 0 4px;font-size:clamp(1.8rem,5vw,3rem);font-weight:500;letter-spacin
 .formules button:hover{transform:translateY(-2px)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 gt3rs-viewer{--gt-accent:#ff8f2e;--gt-sur-accent:#141414;--gt-fond:#1a1a1c;--gt-texte:#f4f1ea;--gt-filet:#34343a;--gt-hauteur:clamp(300px,46vw,520px)}
+.sub{font-size:.95rem}
 .note{margin:8px 0 0;font-size:.8rem;color:var(--mut)}
 /* fenêtre de réservation simulée */
 .voile{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72);z-index:10}
@@ -100,6 +101,20 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     });
   });
   viewer.addEventListener('version', function (e) { if (e.detail && e.detail.version) marquer(e.detail.version); });
+
+
+  // la voiture occupe la hauteur disponible du cadre : pas de défilement à l'intérieur de la page
+  function ajuster() {
+    var r = viewer.shadowRoot, sc = r && r.getElementById('scene');
+    if (!sc) return;
+    var main = document.querySelector('main'), cur = sc.offsetHeight;
+    var reste = main.offsetHeight - cur;
+    var cible = Math.max(250, Math.min(620, window.innerHeight - reste - 6));
+    if (Math.abs(cible - cur) > 3) viewer.style.setProperty('--gt-hauteur', cible + 'px');
+  }
+  window.addEventListener('resize', ajuster);
+  document.addEventListener('click', function () { setTimeout(ajuster, 60); });
+  setInterval(ajuster, 600);
 
   var voile = document.getElementById('voile'), payer = document.getElementById('payer'),
       barre = document.getElementById('barre'), merci = document.getElementById('merci'),

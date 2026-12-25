@@ -1,0 +1,74 @@
+# Porsche 911 GT3 RS (992) en 3D : kit d'intégration
+
+Un lecteur 3D prêt à poser dans n'importe quel site : la voiture tourne à l'écran, « À bord » ouvre l'habitacle, et un bouton « Réserver » apparaît à bord. Aucune installation, aucun service extérieur, aucune clé.
+
+## Installer
+
+1. Copie le dossier `gt3rs/` dans les fichiers publics du site.
+2. Mets ces deux lignes dans la page, à l'endroit voulu :
+
+```html
+<gt3rs-viewer version="1119"></gt3rs-viewer>
+<script type="module" src="/gt3rs/gt3rs-viewer.js"></script>
+```
+
+3. Branche « Réserver » sur ton formulaire :
+
+```html
+<script>
+document.querySelector('gt3rs-viewer').addEventListener('reserver', (e) => {
+  // e.detail.version : "1119", "1398" ou "1292"
+  // e.detail.nom : "Porsche 911 GT3 RS Ultraviolet", par exemple
+  location.href = '/reservation?voiture=' + encodeURIComponent(e.detail.nom);
+});
+</script>
+```
+
+`exemple.html` montre le tout. Ouvre-le à travers un serveur (`npx serve`, ou le site lui-même) : un double-clic sur le fichier ne suffit pas, les navigateurs bloquent alors les modules.
+
+## Versions
+
+| `version` | Voiture |
+|---|---|
+| `1119` | Weissach, GT Silver |
+| `1398` | Weissach, Ultraviolet |
+| `1292` | Sonderwunsch, noir et vert |
+
+L'attribut peut être changé à tout moment avec `setAttribute('version', '1398')`. L'évènement `version` prévient quand le visiteur change de version. Il est aussi envoyé une fois au chargement.
+
+## Apparence
+
+```css
+gt3rs-viewer {
+  --gt-hauteur: 560px;      /* hauteur de la vue 3D */
+  --gt-accent: #c4321c;     /* « À bord » et « Réserver » */
+  --gt-sur-accent: #fff;
+  --gt-fond: #fff;          /* boutons */
+  --gt-texte: #17181b;
+  --gt-filet: #d3d0c9;
+}
+```
+
+## React, Vue, WordPress, Shopify…
+
+`<gt3rs-viewer>` est un élément HTML standard. En React, charge le script une fois et attache l'évènement avec une `ref` et `addEventListener`. Dans un constructeur de site, il faut pouvoir héberger le dossier et ajouter un bloc HTML. Si le site a une politique de sécurité (CSP), elle doit autoriser ses propres scripts (`script-src 'self'`), `img-src blob: data:`, `connect-src 'self'` et les styles intégrés.
+
+## Contenu et poids
+
+- `gt3rs-exterieur.glb` : 2,0 Mo, 136 000 triangles, chargé avec la page.
+- `gt3rs-interieur.glb` : 3,9 Mo, 154 000 triangles, chargé au premier « À bord ».
+- `gt3rs-viewer.js` et `three/` : le code. `three/` vient de three.js r180.
+
+Les `.glb` utilisent l'extension `KHR_mesh_quantization` : three.js et model-viewer la lisent, un autre logiciel doit la prendre en charge. Ouverts seuls, ils montrent les teintes GT Silver et toutes les pièces des trois versions à la fois ; c'est le lecteur qui trie par nom (`v1119`, `v1398`, `v1292`).
+
+## À savoir
+
+- Modèle reconstitué d'après des photos. Estimés : le côté gauche (copié du droit), le dessous, le bas arrière, le ciel de toit, le pédalier, le placement de l'habitacle et les teintes. Les jantes de la Sonderwunsch reprennent celles de la Weissach.
+- Essayé dans Chromium, en formats ordinateur et téléphone, mais pas encore sur un vrai téléphone ni dans Safari ou Firefox.
+- Aucune photo n'est incluse.
+
+## Droits
+
+- three.js : licence MIT, texte dans `gt3rs/three/LICENSE.txt`, à conserver.
+- Lettrages tracés avec la police Inter (licence SIL Open Font 1.1).
+- Porsche, l'écusson, GT3 RS, Weissach et SCHROTH sont des marques de leurs propriétaires. Ce kit ne donne aucun droit sur elles : vérifier leur usage avant une mise en ligne commerciale.

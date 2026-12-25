@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Montez à bord : voiture 3D (maquette)</title>
+<style>
+:root{--bg:#0e0e0f;--txt:#f4f1ea;--mut:#a9a59c;--acc:#ff8f2e;--line:#2c2c2f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 12px}
+h1{margin:0 0 4px;font-size:clamp(1.8rem,5vw,3rem);font-weight:500;letter-spacing:-.02em}
+.sub{margin:0 0 14px;color:var(--mut)}
+.formules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
+.formules button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:60px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#161618;color:var(--txt);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
+.formules button b{font-size:1.05rem}
+.formules button span{font-size:.85rem;color:var(--mut)}
+.formules button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.formules button:hover{transform:translateY(-2px)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+gt3rs-viewer{--gt-accent:#ff8f2e;--gt-sur-accent:#141414;--gt-fond:#1a1a1c;--gt-texte:#f4f1ea;--gt-filet:#34343a;--gt-hauteur:clamp(300px,46vw,520px)}
+.note{margin:8px 0 0;font-size:.8rem;color:var(--mut)}
+/* fenêtre de réservation simulée */
+.voile{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72);z-index:10}
+.voile.ouvert{display:flex}
+.boite{width:min(440px,100%);max-height:100%;overflow:auto;padding:22px;border-radius:16px;background:#18181a;border:1px solid var(--line)}
+.boite h2{margin:0 0 4px;font-size:1.4rem;font-weight:600}
+.boite p{margin:6px 0;color:var(--mut)}
+.lignes{margin:14px 0;border-top:1px solid var(--line)}
+.lignes div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lignes dt{color:var(--mut)}.lignes dd{margin:0;text-align:right;font-weight:600}
+label.cadeau{display:flex;gap:10px;align-items:center;margin:10px 0;cursor:pointer}
+label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:48px;padding:0 22px;border-radius:99px;border:1px solid var(--line);background:#222226;color:var(--txt);font:600 1rem system-ui,sans-serif;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#141414}
+.btn[disabled]{opacity:.6;cursor:progress}
+.barre{height:8px;margin:14px 0 0;border-radius:99px;background:#2a2a2e;overflow:hidden;display:none}
+.barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s linear}
+.merci{display:none;padding:12px 14px;border-radius:12px;background:#1f2a1f;border:1px solid #2f5a2f;color:#cfe9cf}
+.alerte{padding:10px 12px;border-radius:10px;background:#2a2118;border:1px solid #5a4020;color:#f0d9b8;font-size:.9rem}
+@media (max-width:560px){.formules button{min-height:54px;padding:8px 10px;justify-content:center}.formules button span{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Montez à bord.</h1>
+  <p class="sub">Choisissez votre formule, tournez autour de la voiture, puis montez à bord.</p>
+
+  <div class="formules" role="group" aria-label="Formule">
+    <button type="button" data-v="1119" data-t="2" aria-pressed="true"><b>2 tours</b><span>Découverte · GT Silver</span></button>
+    <button type="button" data-v="1398" data-t="4" aria-pressed="false"><b>4 tours</b><span>Conseillé · Ultraviolet</span></button>
+    <button type="button" data-v="1292" data-t="6" aria-pressed="false"><b>6 tours</b><span>Pilote · Noir et vert</span></button>
+  </div>
+
+  <gt3rs-viewer version="1119"></gt3rs-viewer>
+  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voiture en 3D à titre d'exemple. Prix à confirmer.</p>
+</main>
+
+<div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-res">
+  <div class="boite">
+    <h2 id="titre-res">Votre réservation</h2>
+    <p class="alerte">Démonstration : rien n'est payé et aucune donnée n'est envoyée.</p>
+    <dl class="lignes">
+      <div><dt>Formule</dt><dd id="r-formule"></dd></div>
+      <div><dt>Voiture</dt><dd id="r-voiture"></dd></div>
+      <div><dt>Prix</dt><dd id="r-prix"></dd></div>
+    </dl>
+    <label class="cadeau"><input type="checkbox" id="cadeau"> J'offre ces tours (bon cadeau par e-mail)</label>
+    <div class="barre" id="barre" aria-hidden="true"><i></i></div>
+    <p class="merci" id="merci" role="status"></p>
+    <div class="actions">
+      <button type="button" class="btn pri" id="payer">Simuler le paiement</button>
+      <button type="button" class="btn" id="fermer">Retour à la voiture</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="gt3rs/gt3rs-viewer.js"></script>
+<script>
+(function () {
+  var viewer = document.querySelector('gt3rs-viewer');
+  var boutons = Array.prototype.slice.call(document.querySelectorAll('.formules button'));
+  var PRIX = { '2': 'dès 68 € (à confirmer)', '4': 'à confirmer', '6': 'à confirmer' };
+  var FORMULE = { '1119': ['2', 'Découverte : 2 tours'], '1398': ['4', 'Conseillé : 4 tours'], '1292': ['6', 'Pilote : 6 tours'] };
+  var courant = '1119';
+  // la rangée de versions du lecteur fait doublon avec les formules : on la masque
+  (function cacher(n){var r=viewer.shadowRoot&&viewer.shadowRoot.getElementById('versions');if(r){r.hidden=true;}else if(n<100){setTimeout(function(){cacher(n+1)},100);}})(0);
+
+  function marquer(v) {
+    courant = v;
+    boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); });
+  }
+  boutons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      marquer(b.dataset.v);
+      if (viewer.getAttribute('version') !== b.dataset.v) viewer.setAttribute('version', b.dataset.v);
+    });
+  });
+  viewer.addEventListener('version', function (e) { if (e.detail && e.detail.version) marquer(e.detail.version); });
+
+  var voile = document.getElementById('voile'), payer = document.getElementById('payer'),
+      barre = document.getElementById('barre'), merci = document.getElementById('merci'),
+      cadeau = document.getElementById('cadeau'), minuteur = null;
+
+  function remplir(e) {
+    var v = (e && e.detail && e.detail.version) || courant, f = FORMULE[v];
+    document.getElementById('r-formule').textContent = f[1];
+    document.getElementById('r-voiture').textContent = (e && e.detail && e.detail.nom) || 'Porsche 911 GT3 RS';
+    document.getElementById('r-prix').textContent = PRIX[f[0]];
+  }
+  function ouvrir(e) {
+    remplir(e); merci.style.display = 'none'; barre.style.display = 'none';
+    payer.disabled = false; payer.textContent = 'Simuler le paiement';
+    voile.classList.add('ouvert'); payer.focus();
+  }
+  function fermer() { clearInterval(minuteur); voile.classList.remove('ouvert'); }
+  viewer.addEventListener('reserver', ouvrir);
+  document.getElementById('fermer').addEventListener('click', fermer);
+  voile.addEventListener('click', function (e) { if (e.target === voile) fermer(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermer(); });
+
+  payer.addEventListener('click', function () {
+    var p = 0, fill = barre.firstElementChild;
+    payer.disabled = true; payer.textContent = 'Paiement en cours…';
+    barre.style.display = 'block'; fill.style.width = '0';
+    minuteur = setInterval(function () {
+      p += 5 + Math.random() * 9;
+      if (p >= 100) {
+        p = 100; clearInterval(minuteur);
+        payer.textContent = 'Terminé';
+        merci.textContent = (cadeau.checked ? 'Bon cadeau prêt : ' : 'Réservation simulée : ') +
+          document.getElementById('r-formule').textContent + '. Démonstration : rien n\'a été payé.';
+        merci.style.display = 'block';
+      }
+      fill.style.width = p + '%';
+    }, 180);
+  });
+})();
+</script>
+</body>
+</html>

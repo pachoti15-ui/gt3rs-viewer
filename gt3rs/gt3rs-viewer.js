@@ -4,7 +4,7 @@
 const INFOS = {
   cayman: { images: true, nom: 'Porsche 718 Cayman S gris', bouton: 'Cayman S', pastille: '#5d5e60' },
   1119: { nom: 'Porsche 911 GT3 RS GT Silver', bouton: 'GT Silver', pastille: '#a9acaf' },
-  1398: { nom: 'Porsche 911 GT3 RS Ultraviolet', bouton: 'Ultraviolet', pastille: '#4f3b9c' },
+  1398: { images: true, nom: 'Porsche 911 GT3 RS Ultraviolet', bouton: 'Ultraviolet', pastille: '#4f3b9c' },
   1292: { nom: 'Porsche 911 GT3 RS Sonderwunsch', bouton: 'Sonderwunsch', pastille: 'linear-gradient(135deg,#0b0b0d 50%,#12a045 50%)' },
 };
 

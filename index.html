@@ -56,8 +56,8 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     <button type="button" data-v="1292" data-t="6" aria-pressed="false"><b>6 tours</b><span>Pilote · GT3 RS noir et vert</span></button>
   </div>
 
-  <gt3rs-viewer version="cayman"></gt3rs-viewer>
-  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voitures en 3D à titre d'exemple. Prix des formules 4 et 6 tours à confirmer.</p>
+  <gt3rs-viewer version="cayman" sans-versions></gt3rs-viewer>
+  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voitures en images de synthèse, à titre d'exemple. Prix des formules 4 et 6 tours à confirmer.</p>
 </main>
 
 <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-res">
@@ -79,7 +79,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   </div>
 </div>
 
-<script type="module" src="gt3rs/gt3rs-viewer.js?v=cayman2"></script>
+<script type="module" src="gt3rs/gt3rs-viewer.js?v=images1"></script>
 <script>
 (function () {
   var viewer = document.querySelector('gt3rs-viewer');
@@ -87,9 +87,6 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   var PRIX = { '2': '68 €', '4': 'à confirmer', '6': 'à confirmer' };
   var FORMULE = { 'cayman': ['2', 'Découverte : 2 tours'], '1398': ['4', 'Conseillé : 4 tours'], '1292': ['6', 'Pilote : 6 tours'] };
   var courant = 'cayman';
-  // la rangée de versions du lecteur fait doublon avec les formules : on la masque
-  (function cacher(n){var r=viewer.shadowRoot&&viewer.shadowRoot.getElementById('versions');if(r){r.hidden=true;}else if(n<100){setTimeout(function(){cacher(n+1)},100);}})(0);
-
   function marquer(v) {
     courant = v;
     boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); });

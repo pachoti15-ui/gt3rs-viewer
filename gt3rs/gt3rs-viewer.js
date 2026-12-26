@@ -1,4 +1,4 @@
-/* Lecteur 3D Porsche 911 GT3 RS (992) : <gt3rs-viewer version="1119|1398|1292"></gt3rs-viewer>
+/* Lecteur 3D Porsche 911 GT3 RS (992) et 718 Cayman S : <gt3rs-viewer version="cayman|1119|1398|1292"></gt3rs-viewer>
    Évènements : « reserver » et « version », avec detail.version et detail.nom. Voir LISEZMOI.md. */
 import * as THREE from './three/three.module.min.js';
 import { GLTFLoader } from './three/GLTFLoader.js';
@@ -20,7 +20,7 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--gt-accent);out
 #aide{margin:8px 0 0;font-size:.9rem;opacity:.75}
 </style>
 <div class="rang" id="versions" role="group" aria-label="Version"></div>
-<div id="scene"><canvas id="vue" tabindex="0" aria-label="Porsche 911 GT3 RS en 3D. Flèches pour tourner, plus et moins pour zoomer."></canvas><p id="etat" role="status">Chargement de la voiture…</p><button type="button" id="reserver" hidden>Réserver</button></div>
+<div id="scene"><canvas id="vue" tabindex="0" aria-label="Voiture en 3D. Flèches pour tourner, plus et moins pour zoomer."></canvas><p id="etat" role="status">Chargement de la voiture…</p><button type="button" id="reserver" hidden>Réserver</button></div>
 <div class="rang"><button type="button" id="bord">À bord</button><span class="rang" id="vues"></span></div>
 <p id="aide"></p>`;
 
@@ -76,7 +76,7 @@ async function lancer(hote, racine_) {
   const ciel = dehors(), envCiel = pmrem.fromEquirectangular(ciel).texture;
   const cle = new THREE.DirectionalLight(0xffffff, 1.3); cle.position.set(3, 6, 4); monde.add(cle);
   const plafond = new THREE.HemisphereLight(0xdfe9f5, 0x4a4540, 0); monde.add(plafond);
-  const lampes = [[-1.0, 1.12, 0.05, 0.5], [-1.95, 1.05, 0, 0.35], [-1.1, 0.62, 0.45, 0.10], [-1.1, 0.62, -0.45, 0.10]].map(([x, y, z, f]) => { const l = new THREE.PointLight(0xfff4e6, 0, 2.6, 1.6); l.position.set(x, y, z); l.userData.f = f; monde.add(l); return l; });
+  const lampes = [[-1.0, 1.12, 0.05, 0.5], [-1.95, 1.05, 0, 0.35], [-1.1, 0.62, 0.45, 0.10], [-1.1, 0.62, -0.45, 0.10]].map(([x, y, z, f]) => { const l = new THREE.PointLight(0xfff4e6, 0, 2.6, 1.6); l.position.set(x, y, z); l.userData.f = f; l.userData.x = x; monde.add(l); return l; });
 
   // ombre au sol, dessinée une fois
   {
@@ -106,8 +106,7 @@ async function lancer(hote, racine_) {
     })().catch((e) => { delete fichiers[nom]; throw e; });
     return fichiers[nom];
   }
-  const mats = new Map(); // matières retouchées selon la vue
-  function regler(racine, dedans) {
+  function regler(racine, dedans, voiture) {
     racine.traverse((o) => {
       if (!o.isMesh) return;
       const m = o.material, n = m.name.replace(/\.\d+$/, '');
@@ -125,17 +124,21 @@ async function lancer(hote, racine_) {
           };
         }
       }
-      if (n === 'vitre') { m.depthWrite = false; m.side = THREE.FrontSide; mats.set('vitre', m); }
+      if (n === 'vitre') { m.depthWrite = false; m.side = THREE.FrontSide; if (!dedans) voiture.vitre = m; }
       if (n === 'ecrans') { m.color.set(0x181818); m.emissiveIntensity = 0.85; }
-      if (n === 'verrephare') { m.depthWrite = false; m.side = THREE.FrontSide; }
+      if (n === 'verrephare' || n === 'verrefeu') { m.depthWrite = false; m.side = THREE.FrontSide; }
       if (n === 'carbone' && !dedans) m.envMapIntensity = 0.6;
     });
   }
-  let auto, cabine, interieur;
+
+  // ---------- voitures : un extérieur et un habitacle par modèle, chargés à la demande et gardés en mémoire
+  const voiture = (nom, fichier, recul) => ({ nom, fichier, recul, auto: null, cabine: [], interieur: null, vitre: null, reglages: { ext: new Map(), int: new Map() } });
+  const VOITURES = { gt3rs: voiture('Porsche 911 GT3 RS', 'gt3rs', 0), cayman: voiture('Porsche 718 Cayman S', 'cayman-s', 0.17) }; // recul : habitacle plus avancé que celui de la GT3 RS, en mètres
 
   // ---------- versions : mêmes pièces, teintes et équipements relevés sur les photos de chaque voiture
   const ROUGE = 0xcc0d25, noirLaque = { map: null, color: 0x050506, roughness: 0.22, clearcoat: 1 };
   const VERSIONS = {
+    cayman: { voiture: 'cayman', nom: '718 Cayman S, gris', court: 'gris', bouton: 'Cayman S', pastille: '#5d5e60' },
     1119: { nom: 'Weissach, GT Silver', court: 'GT Silver', pastille: '#a9acaf' },
     1398: { nom: 'Weissach, Ultraviolet', court: 'Ultraviolet', pastille: '#4f3b9c',
       ext: { paint: { color: 0x4f3392, metalness: 0.25 }, bandeau: { color: 0xc9cacc, metalness: 0.2 }, jante: { color: 0xb4b6b9, metalness: 0.75, roughness: 0.3 }, etrier: { color: 0xe0a008 }, derive: { color: 0x4f3392, metalness: 0.25, roughness: 0.28 } },
@@ -144,10 +147,12 @@ async function lancer(hote, racine_) {
       ext: { paint: { color: 0x050506, metalness: 0.1, roughness: 0.22 }, carbone: noirLaque, bandeau: { color: 0x0e9a42 }, jante: { color: 0x0c9a40 }, derive: noirLaque },
       int: { couture: { color: 0x4f8f3c }, broderie: { color: 0x2f9a3f }, ceinture: { color: 0x26272a }, racevolant: { map: null, color: 0x262629, roughness: 0.5 } } },
   };
-  let version = VERSIONS[hote.getAttribute('version')] ? hote.getAttribute('version') : '1119'; const reglages = { ext: new Map(), int: new Map() };
+  let version = VERSIONS[hote.getAttribute('version')] ? hote.getAttribute('version') : '1119';
+  const actuelle = () => VOITURES[VERSIONS[version].voiture ?? 'gt3rs'];
+  const nomComplet = () => actuelle().nom + ' ' + VERSIONS[version].court;
   function versionner(racine, cote) {
     if (!racine) return;
-    const choix = VERSIONS[version], v = { ...(cote === 'ext' ? { ceinture: choix.int?.ceinture } : {}), ...choix[cote] }, jeu = reglages[cote];
+    const choix = VERSIONS[version], v = { ...(cote === 'ext' ? { ceinture: choix.int?.ceinture } : {}), ...choix[cote] }, jeu = actuelle().reglages[cote];
     racine.traverse((o) => {
       const t = o.name.match(/v\d{4}/g); if (t) o.visible = t.includes('v' + version);
       if (!o.isMesh) return;
@@ -158,16 +163,36 @@ async function lancer(hote, racine_) {
       for (const [c, x] of Object.entries(f)) if (c === 'color') m.color.setHex(x); else if (c in m) m[c] = x;
     });
   }
-  function changerVersion(v) {
-    version = v; versionner(auto, 'ext'); versionner(interieur, 'int');
-    if (auto) cabine.forEach((o) => { o.visible = !abord; });
-    for (const b of $('versions').children) b.setAttribute('aria-pressed', b.dataset.v === v);
-    sale = 2; if (hote.getAttribute('version') !== v) hote.setAttribute('version', v);
-    hote.dispatchEvent(new CustomEvent('version', { bubbles: true, composed: true, detail: { version: v, nom: 'Porsche 911 GT3 RS ' + VERSIONS[v].court } }));
+  async function chargerExt(v) {
+    if (v.auto) return;
+    const m = await modele(v.fichier + '-exterieur'); if (v.auto) return;
+    regler(m, false, v); m.visible = false; monde.add(m); m.traverse((o) => { if (o.name.startsWith('cabine')) v.cabine.push(o); }); v.auto = m;
   }
-  $('versions').replaceChildren(...['1119', '1398', '1292'].map((v) => {
+  async function chargerInt(v) {
+    if (v.interieur) return;
+    const m = await modele(v.fichier + '-interieur'); if (v.interieur) return;
+    regler(m, true, v); m.visible = false; monde.add(m); v.interieur = m;
+  }
+  // Applique la version choisie à la voiture affichée, une fois ses fichiers présents.
+  function habiller() { const v = actuelle(); versionner(v.auto, 'ext'); versionner(v.interieur, 'int'); ambiance(); sale = 2; }
+  async function changerVersion(v) {
+    const avant = actuelle(); version = v; const c = actuelle();
+    for (const b of $('versions').children) b.setAttribute('aria-pressed', b.dataset.v === v);
+    if (hote.getAttribute('version') !== v) hote.setAttribute('version', v);
+    hote.dispatchEvent(new CustomEvent('version', { bubbles: true, composed: true, detail: { version: v, nom: nomComplet() } }));
+    if (!c.auto || (abord && !c.interieur)) {
+      etat.textContent = 'Chargement de la voiture…'; $('bord').disabled = true;
+      try { await Promise.all([chargerExt(c), abord && chargerInt(c)]); }
+      catch (e) { console.error(e); if (actuelle() === c) etat.textContent = 'Cette voiture n’a pas pu être chargée. Choisissez à nouveau la formule.'; return; }
+      finally { if (actuelle() === c) $('bord').disabled = false; }
+      if (actuelle() !== c) return; // une autre voiture a été choisie entre-temps
+    }
+    etat.textContent = ''; $('bord').disabled = false; habiller();
+    if (abord && avant !== c) placerInt(derniere);
+  }
+  $('versions').replaceChildren(...['cayman', '1119', '1398', '1292'].map((v) => {
     const b = document.createElement('button'), p = document.createElement('i'); b.type = 'button'; b.dataset.v = v; p.style.background = VERSIONS[v].pastille;
-    b.append(p, VERSIONS[v].court); b.onclick = () => changerVersion(v); return b;
+    b.append(p, VERSIONS[v].bouton ?? VERSIONS[v].court); b.onclick = () => changerVersion(v); return b;
   }));
 
   // ---------- vues
@@ -191,7 +216,7 @@ async function lancer(hote, racine_) {
     cam.position.setFromSphericalCoords(d, b * Math.PI / 180, (90 + a) * Math.PI / 180).add(orbite.target); cam.fov = 26; cam.updateProjectionMatrix(); orbite.update(); sale = 2;
   }
   function placerInt(nom) {
-    const [p, c, f] = INT[nom]; cam.position.copy(p); const d = c.clone().sub(p).normalize();
+    const [p, c, f] = INT[nom]; cam.position.copy(p); cam.position.x += actuelle().recul; const d = c.clone().sub(p).normalize();
     lacet = Math.atan2(d.z, d.x); tangage = Math.asin(d.y); cam.fov = Math.min(88, 2 * Math.atan(Math.tan(f * Math.PI / 360) * Math.max(1, 1.25 / cam.aspect)) * 180 / Math.PI); viser();
   }
   function viser() {
@@ -204,29 +229,35 @@ async function lancer(hote, racine_) {
     vuesEl = {}; $('vues').replaceChildren(...Object.keys(abord ? INT : EXT).map((n) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { orbite.autoRotate = false; (abord ? placerInt : placerExt)(n); choisie(n); }; return (vuesEl[n] = b);
     }));
-    $('aide').textContent = abord ? 'Glisse pour regarder autour de toi. Molette ou deux doigts pour zoomer.' : 'Glisse sur la voiture pour la faire tourner. Ctrl + molette ou deux doigts pour zoomer.';
+    $('aide').textContent = abord ? 'Glissez pour regarder autour de vous. Molette ou deux doigts pour zoomer.' : 'Glissez sur la voiture pour la faire tourner. Ctrl + molette ou deux doigts pour zoomer.';
     $('bord').textContent = abord ? 'Sortir' : 'À bord'; scene3d.classList.toggle('bord', abord); $('reserver').hidden = !abord;
   }
   function ambiance() {
     monde.environment = abord ? envCiel : envStudio; monde.background = abord ? ciel : null; monde.environmentIntensity = abord ? 0.9 : 1;
-    rendu.toneMappingExposure = abord ? 1.25 : 1.15; cle.intensity = abord ? 0.8 : 1.3; plafond.intensity = abord ? 1.3 : 0; lampes.forEach((l) => { l.intensity = abord ? l.userData.f : 0; });
-    const v = mats.get('vitre'); if (v) { v.opacity = abord ? 0.10 : 0.55; v.side = THREE.FrontSide; }
-    cabine.forEach((o) => { o.visible = !abord; }); if (interieur) interieur.visible = abord;
+    rendu.toneMappingExposure = abord ? 1.25 : 1.15; cle.intensity = abord ? 0.8 : 1.3; plafond.intensity = abord ? 1.3 : 0; lampes.forEach((l) => { l.intensity = abord ? l.userData.f : 0; l.position.x = l.userData.x + actuelle().recul; });
+    for (const v of Object.values(VOITURES)) {
+      const vue = v === actuelle();
+      if (v.vitre) { v.vitre.opacity = abord ? 0.10 : 0.55; v.vitre.side = THREE.FrontSide; }
+      if (v.auto) v.auto.visible = vue; if (v.interieur) v.interieur.visible = vue && abord;
+      v.cabine.forEach((o) => { o.visible = !abord; });
+    }
   }
   async function basculer() {
-    if (!abord && !interieur) {
+    const v = actuelle();
+    if (!abord && !v.interieur) {
       etat.textContent = 'Chargement de l’habitacle…'; $('bord').disabled = true;
-      try { interieur = await modele('gt3rs-interieur'); regler(interieur, true); versionner(interieur, 'int'); monde.add(interieur); etat.textContent = ''; }
-      catch (e) { console.error(e); etat.textContent = 'L’habitacle n’a pas pu être chargé. Appuie à nouveau sur « À bord ».'; return; }
-      finally { $('bord').disabled = false; }
+      try { await chargerInt(v); if (actuelle() === v) etat.textContent = ''; }
+      catch (e) { console.error(e); if (actuelle() === v) etat.textContent = 'L’habitacle n’a pas pu être chargé. Appuyez à nouveau sur « À bord ».'; return; }
+      finally { if (actuelle() === v) $('bord').disabled = false; }
+      if (actuelle() !== v) return;
     }
     abord = !abord; orbite.enabled = !abord; orbite.autoRotate = false; canvas.style.touchAction = abord ? 'none' : 'pan-y';
-    boutons(); ambiance(); const n = abord ? 'Conducteur' : 'Trois quarts'; (abord ? placerInt : placerExt)(n); choisie(n);
+    boutons(); habiller(); const n = abord ? 'Conducteur' : 'Trois quarts'; (abord ? placerInt : placerExt)(n); choisie(n);
   }
   $('bord').onclick = basculer;
 
   // ---------- réservation : le site hôte écoute l'évènement « reserver » et décide de la suite
-  $('reserver').onclick = () => hote.dispatchEvent(new CustomEvent('reserver', { bubbles: true, composed: true, detail: { version, nom: 'Porsche 911 GT3 RS ' + VERSIONS[version].court } }));
+  $('reserver').onclick = () => hote.dispatchEvent(new CustomEvent('reserver', { bubbles: true, composed: true, detail: { version, nom: nomComplet() } }));
 
   // ---------- gestes à bord
   const doigts = new Map(); let ecart = 0;
@@ -254,7 +285,7 @@ async function lancer(hote, racine_) {
 
   function taille() {
     const w = scene3d.clientWidth, h = scene3d.clientHeight; if (!w || !h) return; const avant = cam.aspect;
-    rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (auto && Math.abs(avant - cam.aspect) > 0.15) (abord ? placerInt : placerExt)(derniere); sale = 2;
+    rendu.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (actuelle().auto && Math.abs(avant - cam.aspect) > 0.15) (abord ? placerInt : placerExt)(derniere); sale = 2;
   }
   new ResizeObserver(taille).observe(scene3d);
   orbite.addEventListener('change', () => { sale = 2; });
@@ -267,12 +298,10 @@ async function lancer(hote, racine_) {
   hote.choisirVersion = (v) => { if (VERSIONS[v] && v !== version) changerVersion(v); };
   boutons(); taille();
   try {
-    auto = await modele('gt3rs-exterieur'); regler(auto, false); versionner(auto, 'ext'); monde.add(auto);
-    cabine = []; auto.traverse((o) => { if (o.name.startsWith('cabine')) cabine.push(o); });
-    placerExt('Trois quarts'); choisie('Trois quarts'); ambiance(); etat.textContent = '';
-    changerVersion(version); rendu.setAnimationLoop(image);
+    placerExt('Trois quarts'); choisie('Trois quarts'); rendu.setAnimationLoop(image);
+    await changerVersion(version);
   } catch (e) {
-    console.error(e); etat.textContent = 'La voiture n’a pas pu être chargée. Recharge la page pour réessayer.'; $('bord').disabled = true;
+    console.error(e); etat.textContent = 'La voiture n’a pas pu être chargée. Rechargez la page pour réessayer.'; $('bord').disabled = true;
   }
 }
 

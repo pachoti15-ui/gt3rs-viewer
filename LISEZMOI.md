@@ -1,4 +1,4 @@
-# Porsche 911 GT3 RS (992) en 3D : kit d'intégration
+# Porsche 911 GT3 RS (992) et 718 Cayman S en 3D : kit d'intégration
 
 Un lecteur 3D prêt à poser dans n'importe quel site : la voiture tourne à l'écran, « À bord » ouvre l'habitacle, et un bouton « Réserver » apparaît à bord. Aucune installation, aucun service extérieur, aucune clé.
 
@@ -17,7 +17,7 @@ Un lecteur 3D prêt à poser dans n'importe quel site : la voiture tourne à l'�
 ```html
 <script>
 document.querySelector('gt3rs-viewer').addEventListener('reserver', (e) => {
-  // e.detail.version : "1119", "1398" ou "1292"
+  // e.detail.version : "cayman", "1119", "1398" ou "1292"
   // e.detail.nom : "Porsche 911 GT3 RS Ultraviolet", par exemple
   location.href = '/reservation?voiture=' + encodeURIComponent(e.detail.nom);
 });
@@ -30,6 +30,7 @@ document.querySelector('gt3rs-viewer').addEventListener('reserver', (e) => {
 
 | `version` | Voiture |
 |---|---|
+| `cayman` | Porsche 718 Cayman S, gris |
 | `1119` | Weissach, GT Silver |
 | `1398` | Weissach, Ultraviolet |
 | `1292` | Sonderwunsch, noir et vert |
@@ -57,6 +58,8 @@ gt3rs-viewer {
 
 - `gt3rs-exterieur.glb` : 2,0 Mo, 136 000 triangles, chargé avec la page.
 - `gt3rs-interieur.glb` : 3,9 Mo, 154 000 triangles, chargé au premier « À bord ».
+- `cayman-s-exterieur.glb` : 2,1 Mo, 139 000 triangles, chargé quand la version `cayman` est choisie.
+- `cayman-s-interieur.glb` : 3,3 Mo, 122 000 triangles, chargé au premier « À bord » de la Cayman S.
 - `gt3rs-viewer.js` et `three/` : le code. `three/` vient de three.js r180.
 
 Les `.glb` utilisent l'extension `KHR_mesh_quantization` : three.js et model-viewer la lisent, un autre logiciel doit la prendre en charge. Ouverts seuls, ils montrent les teintes GT Silver et toutes les pièces des trois versions à la fois ; c'est le lecteur qui trie par nom (`v1119`, `v1398`, `v1292`).
@@ -64,6 +67,7 @@ Les `.glb` utilisent l'extension `KHR_mesh_quantization` : three.js et model-vie
 ## À savoir
 
 - Modèle reconstitué d'après des photos. Estimés : le côté gauche (copié du droit), le dessous, le bas arrière, le ciel de toit, le pédalier, le placement de l'habitacle et les teintes. Les jantes de la Sonderwunsch reprennent celles de la Weissach.
+- La 718 Cayman S est reconstituée d'après des photos libres de Wikimedia Commons (Retired electrician, CC0 ; 多多123, CC BY 4.0 ; Vauxford et WMC P, CC BY-SA 4.0 ; KarleHorn, CC BY 3.0). Estimés : les largeurs, le dessous, l'arrière de l'habitacle, les dessins des écrans, le dessin des jantes (repris de la GT3 RS) et les sièges.
 - Essayé dans Chromium, en formats ordinateur et téléphone, mais pas encore sur un vrai téléphone ni dans Safari ou Firefox.
 - Aucune photo n'est incluse.
 
@@ -71,4 +75,4 @@ Les `.glb` utilisent l'extension `KHR_mesh_quantization` : three.js et model-vie
 
 - three.js : licence MIT, texte dans `gt3rs/three/LICENSE.txt`, à conserver.
 - Lettrages tracés avec la police Inter (licence SIL Open Font 1.1).
-- Porsche, l'écusson, GT3 RS, Weissach et SCHROTH sont des marques de leurs propriétaires. Ce kit ne donne aucun droit sur elles : vérifier leur usage avant une mise en ligne commerciale.
+- Porsche, l'écusson, GT3 RS, 718 Cayman, Weissach et SCHROTH sont des marques de leurs propriétaires. Ce kit ne donne aucun droit sur elles : vérifier leur usage avant une mise en ligne commerciale.

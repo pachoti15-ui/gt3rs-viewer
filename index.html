@@ -51,13 +51,13 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   <p class="sub">Choisissez votre formule, tournez autour de la voiture, puis montez à bord.</p>
 
   <div class="formules" role="group" aria-label="Formule">
-    <button type="button" data-v="1119" data-t="2" aria-pressed="true"><b>2 tours</b><span>Découverte · GT Silver</span></button>
-    <button type="button" data-v="1398" data-t="4" aria-pressed="false"><b>4 tours</b><span>Conseillé · Ultraviolet</span></button>
-    <button type="button" data-v="1292" data-t="6" aria-pressed="false"><b>6 tours</b><span>Pilote · Noir et vert</span></button>
+    <button type="button" data-v="cayman" data-t="2" aria-pressed="true"><b>2 tours</b><span>Découverte · Cayman S</span></button>
+    <button type="button" data-v="1398" data-t="4" aria-pressed="false"><b>4 tours</b><span>Conseillé · GT3 RS Ultraviolet</span></button>
+    <button type="button" data-v="1292" data-t="6" aria-pressed="false"><b>6 tours</b><span>Pilote · GT3 RS noir et vert</span></button>
   </div>
 
-  <gt3rs-viewer version="1119"></gt3rs-viewer>
-  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voiture en 3D à titre d'exemple. Prix à confirmer.</p>
+  <gt3rs-viewer version="cayman"></gt3rs-viewer>
+  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voitures en 3D à titre d'exemple. Prix des formules 4 et 6 tours à confirmer.</p>
 </main>
 
 <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-res">
@@ -84,9 +84,9 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 (function () {
   var viewer = document.querySelector('gt3rs-viewer');
   var boutons = Array.prototype.slice.call(document.querySelectorAll('.formules button'));
-  var PRIX = { '2': 'dès 68 € (à confirmer)', '4': 'à confirmer', '6': 'à confirmer' };
-  var FORMULE = { '1119': ['2', 'Découverte : 2 tours'], '1398': ['4', 'Conseillé : 4 tours'], '1292': ['6', 'Pilote : 6 tours'] };
-  var courant = '1119';
+  var PRIX = { '2': '68 €', '4': 'à confirmer', '6': 'à confirmer' };
+  var FORMULE = { 'cayman': ['2', 'Découverte : 2 tours'], '1398': ['4', 'Conseillé : 4 tours'], '1292': ['6', 'Pilote : 6 tours'] };
+  var courant = 'cayman';
   // la rangée de versions du lecteur fait doublon avec les formules : on la masque
   (function cacher(n){var r=viewer.shadowRoot&&viewer.shadowRoot.getElementById('versions');if(r){r.hidden=true;}else if(n<100){setTimeout(function(){cacher(n+1)},100);}})(0);
 
@@ -123,7 +123,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   function remplir(e) {
     var v = (e && e.detail && e.detail.version) || courant, f = FORMULE[v];
     document.getElementById('r-formule').textContent = f[1];
-    document.getElementById('r-voiture').textContent = (e && e.detail && e.detail.nom) || 'Porsche 911 GT3 RS';
+    document.getElementById('r-voiture').textContent = (e && e.detail && e.detail.nom) || 'Porsche';
     document.getElementById('r-prix').textContent = PRIX[f[0]];
   }
   function ouvrir(e) {

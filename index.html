@@ -79,7 +79,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   </div>
 </div>
 
-<script type="module" src="gt3rs/gt3rs-viewer.js?v=images3"></script>
+<script type="module" src="gt3rs/gt3rs-viewer.js?v=images4"></script>
 <script>
 (function () {
   var viewer = document.querySelector('gt3rs-viewer');
@@ -106,7 +106,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     if (!sc) return;
     var main = document.querySelector('main'), cur = sc.offsetHeight;
     var reste = main.offsetHeight - cur;
-    var cible = Math.max(250, Math.min(620, window.innerHeight - reste - 6));
+    var cible = Math.max(250, Math.min(620, sc.offsetWidth / 1.07, window.innerHeight - reste - 6));
     if (Math.abs(cible - cur) > 3) viewer.style.setProperty('--gt-hauteur', cible + 'px');
   }
   window.addEventListener('resize', ajuster);

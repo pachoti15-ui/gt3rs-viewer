@@ -60,10 +60,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     const W = dehors.width, H = dehors.height, im = plusProche(tours[version]?.images ?? [], angle); if (!im || !W) return;
     const e = Math.min(Math.max(W / LARG, H / HAUT), W / (LARG * UTILE)) * zoom, l = LARG * e, h = HAUT * e;
     const x = (W - l) / 2, y = Math.min(0, Math.max(H - h, H / 2 - h * CENTRE)), y0 = h < H ? (H - h) / 2 : y;
-    trait.imageSmoothingQuality = 'high'; trait.drawImage(im, x, y0, l, h);
-    if (h < H) for (const [o, s] of [[y0, 1], [y0 + h, -1]]) { // cadre très haut : ciel et sol prolongés en miroir
-      trait.save(); trait.beginPath(); trait.rect(0, s > 0 ? 0 : o, W, s > 0 ? o : H - o); trait.clip(); trait.translate(0, o); trait.scale(1, -1); trait.drawImage(im, x, s > 0 ? 0 : -h, l, h); trait.restore();
-    }
+    trait.clearRect(0, 0, W, H); trait.imageSmoothingQuality = 'high'; trait.drawImage(im, x, y0, l, h);
   }
   let dernier = 0, anime = false;
   function animer(t) { // élan après un glissé, ou rotation vers l'angle d'un bouton

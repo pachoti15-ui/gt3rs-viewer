@@ -209,9 +209,9 @@ async function lancer(hote, racine_) {
     Compteurs: [V(-1.30, 0.99, -0.37), V(-0.82, 0.86, -0.37), 38],
   };
   let abord = false, sale = 2, lacet = 0, tangage = 0, vuesEl = {};
-  function etroit() { return Math.max(1, 1.55 / cam.aspect); }
+  function etroit() { return Math.max(0.78, 1.55 / cam.aspect); }
   function placerExt(nom) {
-    const [a, b] = EXT[nom], d = (nom === 'Profil' || nom === 'Dessus' ? 9.4 : nom === 'Trois quarts' ? 8 : 6.6) * (nom === 'Face' || nom === 'Arrière' ? Math.max(1, etroit() * 0.62) : etroit());
+    const [a, b] = EXT[nom], d = (nom === 'Profil' || nom === 'Dessus' ? 9.4 : nom === 'Trois quarts' ? 8 : 6.6) * (nom === 'Face' || nom === 'Arrière' ? Math.max(1, etroit() * 0.62) : nom === 'Dessus' ? Math.max(1, etroit()) : etroit());
     orbite.maxDistance = Math.max(13, d * 1.2);
     cam.position.setFromSphericalCoords(d, b * Math.PI / 180, (90 + a) * Math.PI / 180).add(orbite.target); cam.fov = 26; cam.updateProjectionMatrix(); orbite.update(); sale = 2;
   }

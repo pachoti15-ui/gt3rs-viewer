@@ -28,7 +28,7 @@ void main(){
 
 const image = (url) => new Promise((ok, non) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => non(new Error('image absente : ' + url)); i.src = url; });
 
-export function lancer(hote, racine, INFOS, signal, base, secours) {
+export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   const $ = (id) => racine.getElementById(id);
   const scene = $('scene'), dehors = $('vue'), dedans = $('bordvue'), etat = $('etat'), bord = $('bord'), trait = dehors.getContext('2d');
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -206,5 +206,5 @@ export function lancer(hote, racine, INFOS, signal, base, secours) {
     else peindreExt();
   }
   const suivi = new ResizeObserver(taille); suivi.observe(scene); signal.addEventListener('abort', () => { suivi.disconnect(); gl?.getExtension('WEBGL_lose_context')?.loseContext(); });
-  boutons(); choisie('Trois quarts'); taille(); annoncer(); afficher();
+  boutons(); choisie('Trois quarts'); taille(); annoncer(); afficher().then(() => { if (versBord && !abord && !signal.aborted) bord.onclick(); });
 }

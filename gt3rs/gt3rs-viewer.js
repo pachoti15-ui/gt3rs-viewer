@@ -52,7 +52,7 @@ class Gt3rsViewer extends HTMLElement {
     try { m = await import(`./${mode}.js${requete}`); }
     catch (e) { console.error(e); if (!arret.signal.aborted) r.getElementById('etat').textContent = 'La voiture n’a pas pu être chargée. Rechargez la page pour réessayer.'; return; }
     if (arret.signal.aborted) return;
-    if (mode === 'images') m.lancer(this, r, INFOS, arret.signal, import.meta.url, (perdue, bord) => { this.#sansImages.add(perdue); this.#monter(bord); });
+    if (mode === 'images') m.lancer(this, r, INFOS, arret.signal, import.meta.url, (perdue, bord) => { this.#sansImages.add(perdue); this.#monter(bord); }, versBord);
     else m.lancer(this, r, INFOS, arret.signal, versBord);
   }
   #rangee() {
@@ -64,7 +64,7 @@ class Gt3rsViewer extends HTMLElement {
   attributeChangedCallback(nom, avant, apres) {
     if (!this.#mode || !INFOS[apres] || avant === apres) return;
     for (const b of this.shadowRoot.getElementById('versions').children) b.setAttribute('aria-pressed', b.dataset.v === apres);
-    if (this.#modePour(apres) !== this.#mode) this.#monter(false); else this.choisirVersion?.(apres);
+    if (this.#modePour(apres) !== this.#mode) this.#monter(this.shadowRoot.getElementById('scene').classList.contains('bord')); else this.choisirVersion?.(apres);
   }
 }
 customElements.define('gt3rs-viewer', Gt3rsViewer);

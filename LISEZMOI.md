@@ -28,7 +28,7 @@ document.querySelector('gt3rs-viewer').addEventListener('reserver', (e) => {
 
 ## Deux affichages
 
-- **Images calculées d'avance** : 48 vues autour de la voiture et trois panoramas à bord, calculés avec Blender Cycles à partir de nos modèles 3D. C'est l'affichage le plus réaliste. Ce sont des images de synthèse, pas des photographies, et le lecteur l'indique.
+- **Images calculées d'avance** : 48 vues autour de la voiture, calculées avec Blender Cycles à partir de nos modèles 3D (images de synthèse, le lecteur l'indique), et de vraies photos de l'habitacle à bord. C'est l'affichage le plus réaliste.
 - **3D en direct** : la version `1119`, et le secours automatique si les images d'une version ne se chargent pas.
 
 Les versions avec images portent `images: true` dans la table `INFOS` de `gt3rs-viewer.js`. L'attribut `sans-versions` masque la rangée de choix des versions, quand le site a la sienne.
@@ -73,7 +73,7 @@ gt3rs-viewer {
 
 ## Contenu et poids
 
-- `images/<version>/` : environ 4 Mo par voiture. `00.webp` à `47.webp` font le tour ; `conducteur`, `passager` et `sieges` sont les vues à bord. La première image s'affiche tout de suite, les autres suivent ; les vues à bord attendent « À bord ».
+- `images/<version>/` : environ 4 Mo par voiture. `00.webp` à `47.webp` font le tour ; les photos de l'habitacle sont dans `images/habitacle/`. La première image s'affiche tout de suite, les autres suivent ; les vues à bord attendent « À bord ».
 - Les `.glb` et `three/` ne servent qu'à la 3D en direct.
 - `gt3rs-exterieur.glb` : 2,0 Mo, 136 000 triangles, chargé quand une GT3 RS s'affiche en 3D en direct.
 - `gt3rs-interieur.glb` : 3,9 Mo, 154 000 triangles, chargé au premier « À bord ».
@@ -88,10 +88,14 @@ Les `.glb` utilisent l'extension `KHR_mesh_quantization` : three.js et model-vie
 - Modèle reconstitué d'après des photos. Estimés : le côté gauche (copié du droit), le dessous, le bas arrière, le ciel de toit, le pédalier, le placement de l'habitacle et les teintes. Les jantes de la Sonderwunsch reprennent celles de la Weissach.
 - La 718 Cayman S est reconstituée d'après des photos libres de Wikimedia Commons (Retired electrician, CC0 ; 多多123, CC BY 4.0 ; Vauxford et WMC P, CC BY-SA 4.0 ; KarleHorn, CC BY 3.0). Estimés : les largeurs, le dessous, l'arrière de l'habitacle, les dessins des écrans, le dessin des jantes (repris de la GT3 RS) et les sièges.
 - Essayé dans Chromium, en formats ordinateur et téléphone, mais pas encore sur un vrai téléphone ni dans Safari ou Firefox.
-- Aucune photo de voiture n'est incluse. Le paysage flou derrière la voiture vient d'un panorama photographique (voir Droits) ; la piste est dessinée.
+- À bord, l'habitacle est montré par de vraies photos (voir Droits), celles d'une voiture du même modèle ou d'un modèle très proche, pas celles de la voiture louée. Les extérieurs sont des images de synthèse. Le paysage flou derrière la voiture vient d'un panorama photographique (voir Droits) ; la piste est dessinée.
 
 ## Droits
 
+- Photos de l'habitacle (Wikimedia Commons), recadrées et retouchées (contraste, bruit, arrière-plan flouté). Le nom de l'auteur et la licence s'affichent sur chaque photo : à garder. Les photos sous CC BY-SA, retouches comprises, restent sous CC BY-SA 4.0.
+  - `gt3rs-*` : Sokrates 399, 992 GT3 RS IR1 à IR4, CC BY-SA 4.0.
+  - `cayman-planche` : Sokrates 399, 718T IR, CC BY-SA 4.0.
+  - `cayman-volant`, `cayman-sieges` : Sokrates 399, 718T IR3 et 718T IR4, CC BY 4.0. La voiture est une 718 Cayman T.
 - Ciel et paysage des images : « Rooitou Park », Poly Haven (polyhaven.com), licence CC0.
 - three.js : licence MIT, texte dans `gt3rs/three/LICENSE.txt`, à conserver.
 - Lettrages tracés avec la police Inter (licence SIL Open Font 1.1).

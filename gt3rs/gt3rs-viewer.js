@@ -1,6 +1,6 @@
 /* Lecteur Porsche 911 GT3 RS (992) et 718 Cayman S : <gt3rs-viewer version="cayman|1119|1398|1292"></gt3rs-viewer>
    Évènements : « reserver » et « version », avec detail.version et detail.nom. Voir LISEZMOI.md.
-   Deux affichages : images calculées d'avance (images.js) et 3D en direct (temps-reel.js), chargés à la demande. */
+   Deux affichages : images calculées d'avance et photos de l'habitacle (images.js) et 3D en direct (temps-reel.js), chargés à la demande. */
 const INFOS = {
   cayman: { images: true, nom: 'Porsche 718 Cayman S gris', bouton: 'Cayman S', pastille: '#5d5e60' },
   1119: { nom: 'Porsche 911 GT3 RS GT Silver', bouton: 'GT Silver', pastille: '#a9acaf' },
@@ -25,9 +25,9 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--gt-accent);out
 #reserver{position:absolute;right:14px;bottom:14px;min-height:52px;font-size:1.1rem;box-shadow:0 6px 22px rgba(0,0,0,.45)}
 #aide{margin:8px 0 0;font-size:.9rem;opacity:.75}
 :host([sans-versions]) #versions{display:none}
-#mention{position:absolute;left:10px;bottom:10px;padding:2px 9px;border-radius:99px;background:rgba(0,0,0,.5);color:#fff;font-size:.72rem;pointer-events:none}
+#mention{position:absolute;left:10px;bottom:10px;padding:2px 9px;border-radius:99px;background:rgba(0,0,0,.5);color:#fff;font-size:.72rem;pointer-events:none}.bord #mention{pointer-events:auto;max-width:calc(100% - 170px);border-radius:12px}#mention a{color:inherit;white-space:nowrap}
 /* téléphone : « À bord » sur toute la largeur, puis les vues sur une seule ligne */
-@container (max-width:560px){#commandes{flex-direction:column;align-items:stretch}#bord{min-height:48px}#vues{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#vues button{padding:0 2px;font-size:clamp(.72rem,3.5cqw,.95rem);letter-spacing:-.01em}}
+@container (max-width:560px){#commandes{flex-direction:column;align-items:stretch}#bord{min-height:48px}#vues{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#vues button{padding:0 1px;font-size:clamp(.68rem,3.15cqw,.95rem);letter-spacing:-.01em}}
 /* cadre large et bas (iframe) : boutons et aide sur la même ligne */
 @media (max-height:700px) and (min-width:900px){#bas{display:flex;align-items:center;gap:18px}#bas #aide{margin:0;flex:1;font-size:.8rem;line-height:1.35}#bas #commandes{flex-wrap:nowrap;white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -38,7 +38,7 @@ const corps = (vues) => `<div class="rang" id="versions" role="group" aria-label
 <p id="aide"></p></div>`;
 
 const VUE_3D = '<canvas id="vue" tabindex="0" aria-label="Voiture en 3D. Flèches pour tourner, plus et moins pour zoomer."></canvas>';
-const VUE_IMAGES = '<canvas id="vue" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-label="Tourner autour de la voiture, en images de synthèse. Flèches gauche et droite pour tourner, plus et moins pour zoomer."></canvas><canvas id="bordvue" tabindex="0" role="application" hidden style="touch-action:none" aria-label="Habitacle en images de synthèse. Flèches pour regarder autour, plus et moins pour zoomer, Échap pour sortir."></canvas><div id="charge" aria-hidden="true" hidden><i></i></div><span id="mention">Image de synthèse</span>';
+const VUE_IMAGES = '<canvas id="vue" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-label="Tourner autour de la voiture, en images de synthèse. Flèches gauche et droite pour tourner, plus et moins pour zoomer."></canvas><canvas id="bordvue" tabindex="0" role="application" hidden style="touch-action:none" aria-label="Habitacle en photo"></canvas><div id="charge" aria-hidden="true" hidden><i></i></div><span id="mention">Image de synthèse</span>';
 const requete = new URL(import.meta.url).search; // ?v=… suivi par les fichiers chargés à la demande
 
 class Gt3rsViewer extends HTMLElement {

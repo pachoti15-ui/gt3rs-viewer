@@ -203,7 +203,7 @@ export async function lancer(hote, racine_, INFOS, signal, versBord) {
     vuesEl = {}; $('vues').replaceChildren(...Object.keys(abord ? INT : EXT).map((n) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { orbite.autoRotate = false; (abord ? placerInt : placerExt)(n); choisie(n); }; return (vuesEl[n] = b);
     }));
-    $('aide').textContent = abord ? 'Glissez pour regarder autour de vous. Molette ou deux doigts pour zoomer.' : 'Glissez sur la voiture pour la faire tourner. Ctrl + molette ou deux doigts pour zoomer.';
+    $('aide').textContent = (abord ? 'Glissez pour regarder autour de vous. ' : 'Glissez sur la voiture pour la faire tourner. ') + (matchMedia('(hover: hover) and (pointer: fine)').matches ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.';
     $('bord').textContent = abord ? 'Sortir' : 'À bord'; scene3d.classList.toggle('bord', abord); $('reserver').hidden = !abord;
   }
   function ambiance() {

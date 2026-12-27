@@ -33,6 +33,16 @@ document.querySelector('gt3rs-viewer').addEventListener('reserver', (e) => {
 
 Les versions avec images portent `images: true` dans la table `INFOS` de `gt3rs-viewer.js`. L'attribut `sans-versions` masque la rangée de choix des versions, quand le site a la sienne.
 
+### Mettre à jour les images ou le code
+
+Ajoute un numéro à l'adresse du script, et change-le à chaque mise à jour : `<script type="module" src="gt3rs/gt3rs-viewer.js?v=2"></script>`. Ce `?v=` est repris automatiquement pour toutes les images et pour le code chargé à la demande : c'est le seul endroit à modifier (dans ce dépôt, en bas de `index.html`). Les images gardent leurs noms.
+
+### Gestes et clavier
+
+- Un glissé horizontal fait tourner la voiture, qui s'arrête en douceur sur une image nette. Sur téléphone, un glissé vertical fait défiler la page et deux doigts zooment.
+- Flèches pour tourner ou regarder, plus et moins pour zoomer, Échap pour sortir de l'habitacle.
+- Si le visiteur a demandé moins d'animations dans son système, la voiture tourne sans élan ni fondu.
+
 ## Versions
 
 | `version` | Voiture |

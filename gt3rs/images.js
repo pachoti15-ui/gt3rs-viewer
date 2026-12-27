@@ -28,20 +28,25 @@ void main(){
 
 const image = (url) => new Promise((ok, non) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => non(new Error('image absente : ' + url)); i.src = url; });
 
+const fondu = (t) => { const x = Math.max(0, Math.min(1, (t - 0.25) / 0.5)); return x * x * (3 - 2 * x); };
+const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   const $ = (id) => racine.getElementById(id);
-  const scene = $('scene'), dehors = $('vue'), dedans = $('bordvue'), etat = $('etat'), bord = $('bord'), trait = dehors.getContext('2d');
+  const scene = $('scene'), dehors = $('vue'), dedans = $('bordvue'), etat = $('etat'), charge = $('charge'), bord = $('bord'), trait = dehors.getContext('2d');
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let version = hote.getAttribute('version'), abord = false, vueInt = 'Conducteur', prevu = 0;
-  const url = (v, n) => new URL(`images/${v}/${n}.webp`, base).href;
+  // Le ?v=… de la balise <script> suit jusqu'aux images : le changer dans la page suffit pour faire recharger code et images.
+  const url = (v, n) => new URL(`images/${v}/${n}.webp${new URL(base).search}`, base).href;
   const demander = () => { if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; if (!signal.aborted) (abord ? peindreInt : peindreExt)(); }); };
 
   // ---------- dehors : une image tous les 7,5 degrés, chargées de proche en proche
   const tours = {}; // version -> images déjà reçues
-  let angle = EXT['Trois quarts'], zoom = 1, elan = 0, but = null;
+  let angle = EXT['Trois quarts'], zoom = 1, elan = 0, but = null, inertie = 160, pause = 0; // but : image vers laquelle la vue glisse
   const boucle = (i) => ((Math.round(i) % VUES) + VUES) % VUES;
   async function chargerTour(v) {
-    const t = tours[v] ??= { images: [], lancee: false }; const n = boucle(angle);
+    const t = tours[v] ??= { images: [], lancee: false, vues: 0 }; const n = boucle(angle);
+    if (!t.images[n] && t.images.some(Boolean)) demander(); // un angle voisin en attendant
     t.images[n] ??= await image(url(v, String(n).padStart(2, '0')));
     if (t.lancee) return; t.lancee = true;
     const pas = navigator.connection?.saveData ? [8, 4, 2] : [8, 4, 2, 1], ordre = [];
@@ -49,31 +54,38 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     const suite = async () => {
       while (ordre.length && !signal.aborted) {
         if (version !== v) { t.lancee = false; return; } // une autre voiture est affichée : on reprendra plus tard
-        const k = ordre.shift(); if (t.images[k]) continue;
+        const k = ordre.shift(); t.vues = 1 - ordre.length / VUES; avancer(); if (t.images[k]) continue;
         try { t.images[k] = await image(url(v, String(k).padStart(2, '0'))); if (version === v && !abord) demander(); } catch (e) { console.warn(e.message); }
       }
     };
-    for (let i = 0; i < 5; i++) suite();
+    Promise.all([suite(), suite(), suite(), suite(), suite()]).then(() => { if (!ordre.length) { t.vues = 2; avancer(); } });
   }
+  function avancer() { const p = tours[version]?.vues ?? 0; charge.hidden = abord || p > 1; charge.firstElementChild.style.transform = `scaleX(${Math.min(1, p)})`; }
   function plusProche(l, n) { for (let d = 0; d <= VUES / 2; d++) for (const k of [boucle(n + d), boucle(n - d)]) if (l[k]) return l[k]; return null; }
   function peindreExt() {
-    const W = dehors.width, H = dehors.height, im = plusProche(tours[version]?.images ?? [], angle); if (!im || !W) return;
+    const W = dehors.width, H = dehors.height, l0 = tours[version]?.images ?? [], im = plusProche(l0, angle); if (!im || !W) return;
     const e = Math.min(Math.max(W / LARG, H / HAUT), W / (LARG * UTILE)) * zoom, l = LARG * e, h = HAUT * e;
     const x = (W - l) / 2, y = Math.min(0, Math.max(H - h, H / 2 - h * CENTRE)), y0 = h < H ? (H - h) / 2 : y;
-    trait.clearRect(0, 0, W, H); trait.imageSmoothingQuality = 'high'; trait.drawImage(im, x, y0, l, h);
+    trait.clearRect(0, 0, W, H); trait.imageSmoothingQuality = 'high'; trait.globalAlpha = 1;
+    // Entre deux vues, la suivante apparaît en fondu ; à l'arrêt, une seule image nette.
+    const n = Math.floor(angle), t = fondu(angle - n), a = l0[boucle(n)], b = l0[boucle(n + 1)];
+    if (calme || !a || !b || t === 0 || t === 1) trait.drawImage(im, x, y0, l, h);
+    else { trait.drawImage(a, x, y0, l, h); trait.globalAlpha = t; trait.drawImage(b, x, y0, l, h); trait.globalAlpha = 1; }
   }
   let dernier = 0, anime = false;
   function animer(t) { // élan après un glissé, ou rotation vers l'angle d'un bouton
     const dt = Math.min(50, t - dernier || 16); dernier = t;
     if (signal.aborted || abord) { anime = false; return; }
-    if (but !== null) { const r = but - angle; if (Math.abs(r) < 0.3) { angle = but; but = null; } else angle += r * Math.min(1, dt / 130); }
-    else { angle += elan * dt; elan *= Math.exp(-dt / 220); if (Math.abs(elan) < 0.0015) elan = 0; }
-    peindreExt(); anime = but !== null || elan !== 0; if (anime) requestAnimationFrame(animer);
+    if (but !== null) { const r = but - angle; if (Math.abs(r) < 0.2) { /* en dessous, le fondu ne montre déjà plus que cette image */ angle = but; but = null; dire(); } else angle += r * (1 - Math.exp(-dt / inertie)); }
+    peindreExt(); anime = but !== null; if (anime) requestAnimationFrame(animer);
   }
+  function glisser(vers, duree) { // rejoint une image entière, pour ne jamais s'arrêter entre deux
+    if (calme) { angle = vers; but = null; demander(); dire(); } else { but = vers; inertie = duree; bouger(); }
+  }
+  function dire() { const d = Math.round(boucle(angle) * 360 / VUES); dehors.setAttribute('aria-valuenow', d); dehors.setAttribute('aria-valuetext', (Object.keys(EXT).find((k) => EXT[k] === boucle(angle)) ?? `${d} degrés`)); }
   function bouger() { if (!anime) { anime = true; dernier = performance.now(); requestAnimationFrame(animer); } }
   function placerExt(nom) {
-    const c = EXT[nom]; zoom = 1; elan = 0; but = angle + ((c - angle) % VUES + VUES * 1.5) % VUES - VUES / 2;
-    if (calme) { angle = but; but = null; demander(); } else bouger();
+    const c = EXT[nom]; zoom = 1; elan = 0; glisser(Math.round(angle + ((c - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 160); demander();
   }
   function zoomExt(f) { zoom = Math.max(1, Math.min(2.2, zoom * f)); demander(); }
 
@@ -145,8 +157,8 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       b.onclick = async () => { if (!abord) { placerExt(n); choisie(n); return; } try { if (await ouvrir(n)) choisie(n); } catch (e) { console.warn(e.message); etat.textContent = 'Cette vue n’a pas pu être chargée. Réessayez.'; } };
       return b;
     }));
-    $('aide').textContent = (abord ? 'Glissez pour regarder autour de vous. Molette ou deux doigts pour zoomer.' : 'Glissez sur la voiture pour la faire tourner. Ctrl + molette ou deux doigts pour zoomer.') + ' Images de synthèse, pas des photographies.';
-    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord;
+    $('aide').textContent = (abord ? 'Glissez pour regarder autour de vous. ' : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
+    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; avancer();
   }
   bord.onclick = async () => {
     if (abord) { demande++; etat.textContent = ''; abord = false; boutons(); taille(); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
@@ -158,10 +170,11 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     abord = true; boutons(); taille(); regarder('Conducteur'); choisie('Conducteur');
   };
   async function afficher() { // la voiture choisie, dehors
-    const v = version, t = setTimeout(() => { if (v === version && !abord) etat.textContent = 'Chargement de la voiture…'; }, 150);
+    const v = version, t = setTimeout(() => { if (v === version && !abord) { etat.textContent = 'Chargement de la voiture…'; scene.classList.add('attente'); } }, 150);
+    avancer();
     try { await chargerTour(v); if (v === version) { if (!abord) etat.textContent = ''; bord.disabled = false; demander(); } }
     catch (e) { console.warn(e.message); if (v === version) secours(v, abord); }
-    finally { clearTimeout(t); }
+    finally { clearTimeout(t); if (v === version) scene.classList.remove('attente'); }
   }
   const annoncer = () => hote.dispatchEvent(new CustomEvent('version', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
   hote.choisirVersion = async (v) => {
@@ -173,35 +186,46 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   $('reserver').onclick = () => hote.dispatchEvent(new CustomEvent('reserver', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
 
   // ---------- gestes, molette, clavier
-  const doigts = new Map(); let ecart = 0, quand = 0;
-  const relacher = (e) => { if (doigts.delete(e.pointerId)) { ecart = 0; if (!abord && !doigts.size) { if (calme || e.timeStamp - quand > 60) elan = 0; if (elan) bouger(); } } };
+  const doigts = new Map(); let ecart = 0, quand = 0, parti = false, depart = 0;
+  const relacher = (e) => {
+    if (!doigts.delete(e.pointerId)) return;
+    ecart = 0; clearTimeout(pause); if (abord || doigts.size) { parti = doigts.size > 0; elan = 0; return; }
+    if (e.timeStamp - quand > 60 || e.type === 'pointercancel') elan = 0;
+    if (but === null) glisser(Math.round(angle + (calme ? 0 : elan * 260)), elan ? 260 : 90);
+  };
+  // Deux doigts sur la voiture : c'est un zoom, pas un défilement de la page.
+  dehors.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   for (const c of [dehors, dedans]) {
-    c.addEventListener('pointerdown', (e) => { if (e.button) return; c.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; elan = 0; but = null; });
+    c.addEventListener('pointerdown', (e) => { if (e.button) return; c.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; elan = 0; but = null; parti = e.pointerType !== 'touch' || abord; depart = e.clientX; quand = e.timeStamp; });
     c.addEventListener('pointermove', (e) => {
       const p = doigts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
       if (doigts.size === 2) { const [a, b] = [...doigts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) (abord ? zoomInt : zoomExt)(abord ? ecart / d : d / ecart); ecart = d; return; }
+      if (!parti) { if (Math.abs(e.clientX - depart) < 5) return; parti = true; return; } // un doigt qui fait défiler la page ne tourne pas la voiture
       if (dx || dy) choisie(null);
       if (abord) { const k = champ / c.clientHeight; lacet -= dx * k; tangage += dy * k; viser(); return; }
-      const pas = -dx * VUES * 0.8 / Math.max(420, c.clientWidth); angle += pas; elan = pas / Math.max(8, e.timeStamp - quand); quand = e.timeStamp; demander();
+      const pas = -dx * VUES * 0.8 / Math.max(420, c.clientWidth); but = null; angle += pas;
+      elan = Math.max(-0.05, Math.min(0.05, 0.6 * pas / Math.max(8, e.timeStamp - quand) + 0.4 * elan)); quand = e.timeStamp; demander();
+      clearTimeout(pause); pause = setTimeout(() => { if (doigts.size === 1 && !abord) { elan = 0; glisser(Math.round(angle), 90); } }, 90);
     });
     c.addEventListener('pointerup', relacher); c.addEventListener('pointercancel', relacher);
     c.addEventListener('keydown', (e) => {
       const f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], z = { '+': 0.9, '=': 0.9, '-': 1.1 }[e.key];
-      if (!f && !z || (!abord && f?.[1])) return;
+      if (e.key === 'Escape' && abord) { bord.click(); bord.focus(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || !f && !z || (!abord && f?.[1])) return;
       e.preventDefault(); if (f) choisie(null);
-      if (abord) { if (f) { lacet += f[0] * 5; tangage += f[1] * 4; viser(); } else zoomInt(z); } else if (f) { but = null; elan = 0; angle = Math.round(angle) + f[0]; demander(); } else zoomExt(1 / z);
+      if (abord) { if (f) { lacet += f[0] * 5; tangage += f[1] * 4; viser(); } else zoomInt(z); } else if (f) { elan = 0; glisser(Math.round(but ?? angle) + f[0], 70); } else zoomExt(1 / z);
     });
   }
   // Dehors, la molette seule fait défiler la page.
   scene.addEventListener('wheel', (e) => { if (abord) { e.preventDefault(); zoomInt(e.deltaY > 0 ? 1.08 : 0.925); } else if (e.ctrlKey) { e.preventDefault(); zoomExt(e.deltaY > 0 ? 0.925 : 1.08); } }, { passive: false });
 
   function taille() {
-    const r = Math.min(devicePixelRatio, 2), W = Math.round(scene.clientWidth * r), H = Math.round(scene.clientHeight * r), c = abord ? dedans : dehors; if (!W || !H || (c.width === W && c.height === H)) return;
+    const r = Math.min(devicePixelRatio, scene.clientWidth < 560 ? 3 : 2), W = Math.round(scene.clientWidth * r), H = Math.round(scene.clientHeight * r), c = abord ? dedans : dehors; if (!W || !H || (c.width === W && c.height === H)) return;
     const avant = c.width / c.height; c.width = W; c.height = H;
     if (abord) { const n = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true'); if (n && Math.abs(avant - W / H) > 0.15) regarder(n); else { champ = Math.min(champ, large()); viser(); } prevu && cancelAnimationFrame(prevu); prevu = 0; peindreInt(); }
     else peindreExt();
   }
   const suivi = new ResizeObserver(taille); suivi.observe(scene); signal.addEventListener('abort', () => { suivi.disconnect(); gl?.getExtension('WEBGL_lose_context')?.loseContext(); });
-  boutons(); choisie('Trois quarts'); taille(); annoncer(); afficher().then(() => { if (versBord && !abord && !signal.aborted) bord.onclick(); });
+  boutons(); choisie('Trois quarts'); dire(); taille(); annoncer(); afficher().then(() => { if (versBord && !abord && !signal.aborted) bord.onclick(); });
 }

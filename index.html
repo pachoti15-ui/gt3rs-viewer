@@ -15,7 +15,7 @@ h1{margin:0 0 2px;font-size:clamp(1.6rem,4.5vw,2.4rem);font-weight:500;letter-sp
 .formules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 6px}
 .formules button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:60px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:#161618;color:var(--txt);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s}
 .formules button b{font-size:1.05rem}
-.formules button span{font-size:.85rem;color:var(--mut)}
+.formules button span{font-size:.85rem;color:var(--mut)}.formules i{font-style:normal}
 .formules button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
 .formules button:hover{transform:translateY(-2px)}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -41,19 +41,21 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 .barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s linear}
 .merci{display:none;padding:12px 14px;border-radius:12px;background:#1f2a1f;border:1px solid #2f5a2f;color:#cfe9cf}
 .alerte{padding:10px 12px;border-radius:10px;background:#2a2118;border:1px solid #5a4020;color:#f0d9b8;font-size:.9rem}
-@media (max-width:560px){.formules button{min-height:54px;padding:8px 10px;justify-content:center}.formules button span{display:none}}
+@media (max-width:560px){.formules button{min-height:54px;padding:8px 10px;justify-content:center}.formules button span{font-size:.78rem;line-height:1.25}.formules i{display:none}}
+/* cadre large et bas, comme l'iframe du site : on garde la hauteur pour la voiture */
+@media (max-height:700px) and (min-width:900px){main{padding-top:8px}.tete{display:flex;align-items:baseline;gap:18px}h1{font-size:1.6rem}.sub{margin-bottom:8px}.formules button{min-height:48px;padding:6px 14px;gap:0}.note{margin-top:4px;font-size:.75rem}}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Montez à bord.</h1>
-  <p class="sub">Choisissez votre formule, tournez autour de la voiture, puis montez à bord.</p>
+  <div class="tete"><h1>Montez à bord.</h1>
+  <p class="sub">Choisissez votre formule, tournez autour de la voiture, puis montez à bord.</p></div>
 
   <div class="formules" role="group" aria-label="Formule">
-    <button type="button" data-v="cayman" data-t="2" aria-pressed="true"><b>2 tours</b><span>Découverte · Cayman S</span></button>
-    <button type="button" data-v="1398" data-t="4" aria-pressed="false"><b>4 tours</b><span>Conseillé · GT3 RS Ultraviolet</span></button>
-    <button type="button" data-v="1292" data-t="6" aria-pressed="false"><b>6 tours</b><span>Pilote · GT3 RS noir et vert</span></button>
+    <button type="button" data-v="cayman" data-t="2" aria-pressed="true"><b>2 tours</b><span><i>Découverte · </i>Cayman S</span></button>
+    <button type="button" data-v="1398" data-t="4" aria-pressed="false"><b>4 tours</b><span><i>Conseillé · </i>GT3 RS Ultraviolet</span></button>
+    <button type="button" data-v="1292" data-t="6" aria-pressed="false"><b>6 tours</b><span><i>Pilote · </i>GT3 RS noir et vert</span></button>
   </div>
 
   <gt3rs-viewer version="cayman" sans-versions></gt3rs-viewer>
@@ -79,7 +81,8 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   </div>
 </div>
 
-<script type="module" src="gt3rs/gt3rs-viewer.js?v=images4"></script>
+<!-- ?v= : à changer à chaque mise à jour du code OU des images ; il est repris dans l'adresse de tous les fichiers -->
+<script type="module" src="gt3rs/gt3rs-viewer.js?v=images5"></script>
 <script>
 (function () {
   var viewer = document.querySelector('gt3rs-viewer');
@@ -110,12 +113,11 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     if (Math.abs(cible - cur) > 3) viewer.style.setProperty('--gt-hauteur', cible + 'px');
   }
   window.addEventListener('resize', ajuster);
-  document.addEventListener('click', function () { setTimeout(ajuster, 60); });
-  setInterval(ajuster, 600);
+  new ResizeObserver(ajuster).observe(document.querySelector('main'));
 
   var voile = document.getElementById('voile'), payer = document.getElementById('payer'),
       barre = document.getElementById('barre'), merci = document.getElementById('merci'),
-      cadeau = document.getElementById('cadeau'), minuteur = null;
+      cadeau = document.getElementById('cadeau'), minuteur = null, retour = null;
 
   function remplir(e) {
     var v = (e && e.detail && e.detail.version) || courant, f = FORMULE[v];
@@ -125,10 +127,14 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   }
   function ouvrir(e) {
     remplir(e); merci.style.display = 'none'; barre.style.display = 'none';
-    payer.disabled = false; payer.textContent = 'Simuler le paiement';
-    voile.classList.add('ouvert'); payer.focus();
+    payer.disabled = false; payer.textContent = 'Simuler le paiement'; retour = viewer.shadowRoot.activeElement;
+    voile.classList.add('ouvert'); document.querySelector('main').inert = true; payer.focus();
   }
-  function fermer() { clearInterval(minuteur); voile.classList.remove('ouvert'); }
+  function fermer() {
+    if (!voile.classList.contains('ouvert')) return;
+    clearInterval(minuteur); voile.classList.remove('ouvert'); document.querySelector('main').inert = false;
+    if (retour) retour.focus(); // le clavier reprend là où il était
+  }
   viewer.addEventListener('reserver', ouvrir);
   document.getElementById('fermer').addEventListener('click', fermer);
   voile.addEventListener('click', function (e) { if (e.target === voile) fermer(); });

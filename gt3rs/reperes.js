@@ -10,13 +10,13 @@ const ECRAN = 'Écran tactile, ici avec une carte. Les raccourcis sont juste à 
 
 const CAYMAN = {
   conducteur: [
-    ['Volant', 'Trois branches, surpiqûres rouges, et un sélecteur rond sous la branche droite.', -16.6, -29],
-    ['Compteurs', 'Trois cadrans ronds, le compte-tours au milieu, comme le veut la tradition Porsche.', 0, -18],
+    ['Volant', 'Trois branches, coutures grises, et un sélecteur rond sous la branche droite.', -16.6, -29],
+    ['Compteurs', 'Trois cadrans ronds et noirs, le compte-tours au milieu, comme le veut la tradition Porsche.', 0, -18],
     ['Sélecteur PDK', PDK_GT, 36, -30.5],
     ['Écran central', 'Écran tactile, ici avec une carte. Les commandes restent juste en dessous.', 28, -22.5],
     ['Sport Chrono', CHRONO, 24.5, -8.8],
     ['Aérateurs', 'Des aérateurs ronds, posés au-dessus de l’écran central.', 32.2, -14],
-    ['Siège passager', 'Le même siège que le vôtre, surpiqué de rouge.', 70, -38],
+    ['Siège passager', 'Le même siège que le vôtre, cousu de gris.', 70, -38],
   ],
   passager: [
     ['Boîte à gants', 'Elle s’ouvre face au passager, sous la planche de bord.', 4, -28.6],
@@ -24,13 +24,13 @@ const CAYMAN = {
     ['Sélecteur PDK', PDK_GT, -39.6, -32.5],
     ['Aérateurs', 'Des aérateurs ronds, posés au-dessus de l’écran central.', -34.4, -15],
     ['Sport Chrono', CHRONO, -26.3, -9.2],
-    ['Volant', 'Trois branches, et les compteurs rouges juste derrière.', -52.4, -20.5],
-    ['Siège conducteur', 'Votre place en piste, surpiquée de rouge.', -75, -36],
+    ['Volant', 'Trois branches, et les compteurs noirs juste derrière.', -52.4, -20.5],
+    ['Siège conducteur', 'Votre place en piste, cousue de gris.', -75, -36],
   ],
   sieges: [
     ['Moteur', 'Il est derrière cette cloison : la Cayman a son moteur en position centrale.', 0, -16],
-    ['Siège conducteur', 'Appuie-tête et dossier surpiqués de rouge. C’est votre place.', 25, -21],
-    ['Siège passager', 'Même siège, mêmes surpiqûres rouges.', -25, -21],
+    ['Siège conducteur', 'Appuie-tête et dossier cousus de gris. C’est votre place.', 25, -21],
+    ['Siège passager', 'Même siège, mêmes coutures grises.', -25, -21],
     ['Accoudoir', 'Accoudoir central, avec un vide-poche ouvert juste devant.', 0, -37],
   ],
 };

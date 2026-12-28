@@ -73,12 +73,23 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
         try { t.images[k] = await image(url(v, String(k).padStart(2, '0'))); if (version === v && !abord) demander(); preparerIntro(); } catch (e) { console.warn(e.message); }
       }
     };
-    Promise.all([suite(), suite(), suite(), suite(), suite()]).then(() => { if (!ordre.length) { t.vues = 2; avancer(); } });
+    Promise.all([suite(), suite(), suite(), suite(), suite()]).then(() => { if (!ordre.length) { t.vues = 2; avancer(); voisines(); } });
+  }
+  async function voisines() { // une image d'avance pour les autres voitures : elles s'affichent dès qu'on les choisit
+    if (navigator.connection?.saveData) return;
+    for (const v in INFOS) {
+      if (!INFOS[v].images || signal.aborted) continue;
+      const t = tours[v] ??= { images: [], lancee: false, vues: 0 }, n = boucle(but ?? angle);
+      if (!t.images.some(Boolean)) try { t.images[n] = await image(url(v, String(n).padStart(2, '0'))); } catch (e) { console.warn(e.message); }
+    }
   }
   function avancer() { const p = tours[version]?.vues ?? 0; charge.hidden = abord || p > 1; charge.firstElementChild.style.transform = `scaleX(${Math.min(1, p)})`; }
   function plusProche(l, n) { for (let d = 0; d <= VUES / 2; d++) for (const k of [boucle(n + d), boucle(n - d)]) if (l[k]) return l[k]; return null; }
+  let peinte = null; // la voiture qui est sur la toile
   function peindreExt() {
     const W = dehors.width, H = dehors.height, l0 = tours[version]?.images ?? [], im = plusProche(l0, angle); if (!im || !W) return;
+    if (peinte && peinte !== version && !scene.classList.contains('attente')) effacer(dehors, 1); // une voiture se fond dans l'autre, sous le même angle
+    peinte = version;
     const e = Math.min(Math.max(W / LARG, H / HAUT), W / (LARG * UTILE)) * zoom, l = LARG * e, h = HAUT * e;
     const x = (W - l) / 2, y = Math.min(0, Math.max(H - h, H / 2 - h * CENTRE)), y0 = h < H ? (H - h) / 2 : y;
     trait.clearRect(0, 0, W, H); trait.imageSmoothingQuality = 'high'; trait.globalAlpha = 1;
@@ -298,7 +309,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (abord) sonder(); else { fermerRepere(); arreterMouvement(); } zones = null; avancer();
   }
   bord.onclick = async () => {
-    if (abord) { demande++; etat.textContent = ''; effacer(dedans, 1); abord = false; boutons(); taille(); if (!calme) dehors.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' }); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
+    if (abord) { demande++; etat.textContent = ''; effacer(dedans, 1); peinte = null; abord = false; boutons(); taille(); if (!calme) dehors.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' }); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
     if (!preparer()) { etat.textContent = 'L’habitacle ne peut pas s’afficher sur ce navigateur.'; return; }
     bord.disabled = true; const v = version;
     try { if (!await ouvrir('Conducteur', true)) return; }

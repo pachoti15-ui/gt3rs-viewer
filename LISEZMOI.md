@@ -42,6 +42,7 @@ Ajoute un numéro à l'adresse du script, et change-le à chaque mise à jour : 
 - Un glissé horizontal fait tourner la voiture, qui s'arrête en douceur sur une image nette. Sur téléphone, un glissé vertical fait défiler la page et deux doigts zooment.
 - Flèches pour tourner ou regarder, plus et moins pour zoomer, Échap pour sortir de l'habitacle.
 - À la première visite, la voiture se tourne une fois, de presque face à trois quarts, quand le lecteur est à l'écran. Le moindre geste l'arrête.
+- Une voiture se fond dans l'autre, sous le même angle. Une image de chaque autre voiture est chargée d'avance, sauf en mode économie de données.
 - Entre dehors et l'habitacle, et d'une place à l'autre, l'image s'efface avec un léger zoom.
 - Sur téléphone, à bord, « Bouger le téléphone » fait suivre le regard. Le bouton n'apparaît que si le capteur répond. Dans une iframe d'un autre site, il faut `allow="gyroscope; accelerometer"` sur l'iframe, sinon le navigateur bloque le capteur et le bouton reste caché. Sur iPhone, le bouton demande l'accord au premier toucher, et se retire s'il est refusé ou bloqué.
 - Si le visiteur a demandé moins d'animations dans son système, il n'y a ni tour d'accueil, ni passages, ni élan, ni fondu.

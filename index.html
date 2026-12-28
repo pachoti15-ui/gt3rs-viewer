@@ -40,6 +40,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 .barre{height:8px;margin:14px 0 0;border-radius:99px;background:#2a2a2e;overflow:hidden;display:none}
 .barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s linear}
 .merci{display:none;padding:12px 14px;border-radius:12px;background:#1f2a1f;border:1px solid #2f5a2f;color:#cfe9cf}
+.boite .debit{margin:14px 0 -4px;color:var(--txt);font-size:.9rem;font-weight:600}
 .alerte{padding:10px 12px;border-radius:10px;background:#2a2118;border:1px solid #5a4020;color:#f0d9b8;font-size:.9rem}
 @media (max-width:560px){.formules button{min-height:54px;padding:8px 10px;justify-content:center}.formules button span{font-size:.78rem;line-height:1.25}.formules i{display:none}}
 /* cadre large et bas, comme l'iframe du site : on garde la hauteur pour la voiture */
@@ -65,7 +66,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-res">
   <div class="boite">
     <h2 id="titre-res">Votre réservation</h2>
-    <p class="alerte">Démonstration : rien n'est payé et aucune donnée n'est envoyée.</p>
+    <p class="alerte">Maquette : aucune réservation n'est faite et aucune donnée n'est envoyée.</p>
     <dl class="lignes">
       <div><dt>Formule</dt><dd id="r-formule"></dd></div>
       <div><dt>Voiture</dt><dd id="r-voiture"></dd></div>
@@ -74,8 +75,9 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     <label class="cadeau"><input type="checkbox" id="cadeau"> J'offre ces tours (bon cadeau par e-mail)</label>
     <div class="barre" id="barre" aria-hidden="true"><i></i></div>
     <p class="merci" id="merci" role="status"></p>
+    <p class="debit" id="debit">Paiement de démonstration — aucun débit réel. Aucun numéro de carte n'est demandé.</p>
     <div class="actions">
-      <button type="button" class="btn pri" id="payer">Simuler le paiement</button>
+      <button type="button" class="btn pri" id="payer" aria-describedby="debit">Tester le paiement</button>
       <button type="button" class="btn" id="fermer">Retour à la voiture</button>
     </div>
   </div>
@@ -127,7 +129,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   }
   function ouvrir(e) {
     remplir(e); merci.style.display = 'none'; barre.style.display = 'none';
-    payer.disabled = false; payer.textContent = 'Simuler le paiement'; retour = viewer.shadowRoot.activeElement;
+    payer.disabled = false; payer.textContent = 'Tester le paiement'; retour = viewer.shadowRoot.activeElement;
     voile.classList.add('ouvert'); document.querySelector('main').inert = true; payer.focus();
   }
   function fermer() {
@@ -142,14 +144,14 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 
   payer.addEventListener('click', function () {
     var p = 0, fill = barre.firstElementChild;
-    payer.disabled = true; payer.textContent = 'Paiement en cours…';
+    payer.disabled = true; payer.textContent = 'Test en cours…';
     barre.style.display = 'block'; fill.style.width = '0';
     minuteur = setInterval(function () {
       p += 5 + Math.random() * 9;
       if (p >= 100) {
         p = 100; clearInterval(minuteur);
         payer.textContent = 'Terminé';
-        merci.textContent = (cadeau.checked ? 'Bon cadeau prêt : ' : 'Réservation simulée : ') +
+        merci.textContent = (cadeau.checked ? 'Bon cadeau prêt : ' : 'Réservation de démonstration : ') +
           document.getElementById('r-formule').textContent + '. Démonstration : rien n\'a été payé.';
         merci.style.display = 'block';
       }

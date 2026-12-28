@@ -321,7 +321,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       b.onclick = async () => { if (!abord) { placerExt(n); choisie(n); return; } try { if (await ouvrir(n)) choisie(n); } catch (e) { console.warn(e.message); etat.textContent = 'Cette vue n’a pas pu être chargée. Réessayez.'; } };
       return b;
     }));
-    $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner, touchez-la pour monter à bord. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
+    $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner, touchez-la pour monter à bord. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Voiture en images de synthèse, décor photographié.';
     bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (abord) sonder(); else { fermerRepere(); arreterMouvement(); } zones = null; avancer();
   }
   bord.onclick = async () => {

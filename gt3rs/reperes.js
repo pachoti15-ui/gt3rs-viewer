@@ -11,19 +11,19 @@ const ECRAN = 'Écran tactile, ici avec une carte. Les raccourcis sont juste à 
 const CAYMAN = {
   conducteur: [
     ['Volant', 'Trois branches, coutures grises, et un sélecteur rond sous la branche droite.', -16.6, -29],
-    ['Compteurs', 'Trois cadrans ronds et noirs, le compte-tours au milieu, comme le veut la tradition Porsche.', 0, -18],
-    ['Sélecteur PDK', PDK_GT, 36, -30.5],
-    ['Écran central', 'Écran tactile, ici avec une carte. Les commandes restent juste en dessous.', 28, -22.5],
-    ['Sport Chrono', CHRONO, 24.5, -8.8],
+    ['Compteurs', 'Trois cadrans ronds et noirs, le compte-tours au milieu, comme le veut la tradition Porsche.', 0, -14.6],
+    ['Sélecteur PDK', PDK_GT, 34.6, -28],
+    ['Écran central', 'Écran tactile, ici avec une carte. Les commandes restent juste en dessous.', 26.6, -22],
+    ['Sport Chrono', CHRONO, 24.5, -7],
     ['Aérateurs', 'Des aérateurs ronds, posés au-dessus de l’écran central.', 32.2, -14],
     ['Siège passager', 'Le même siège que le vôtre, cousu de gris.', 70, -38],
   ],
   passager: [
-    ['Boîte à gants', 'Elle s’ouvre face au passager, sous la planche de bord.', 4, -26.5],
+    ['Boîte à gants', 'Elle s’ouvre face au passager, sous la planche de bord.', 3, -31],
     ['Écran central', 'Écran tactile, bien visible aussi depuis la place passager.', -29.6, -23.5],
-    ['Sélecteur PDK', PDK_GT, -39.6, -32.5],
+    ['Sélecteur PDK', PDK_GT, -39.4, -30.5],
     ['Aérateurs', 'Des aérateurs ronds, posés au-dessus de l’écran central.', -34.4, -15],
-    ['Sport Chrono', CHRONO, -26.3, -9.2],
+    ['Sport Chrono', CHRONO, -26.3, -7.2],
     ['Volant', 'Trois branches, et les compteurs noirs juste derrière.', -52.4, -20.5],
     ['Siège conducteur', 'Votre place en piste, cousue de gris.', -75, -36],
   ],
@@ -31,7 +31,7 @@ const CAYMAN = {
     ['Moteur', 'Il est derrière cette cloison : la Cayman a son moteur en position centrale.', 0, -16],
     ['Siège conducteur', 'Appuie-tête et dossier cousus de gris. C’est votre place.', 30, -21],
     ['Siège passager', 'Même siège, mêmes coutures grises.', -31, -21],
-    ['Accoudoir', 'Accoudoir central, avec un vide-poche ouvert juste devant.', 0, -40],
+    ['Accoudoir', 'Accoudoir central, dans l’axe de la console.', 0, -40],
   ],
 };
 

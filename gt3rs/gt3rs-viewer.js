@@ -38,11 +38,11 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--gt-accent);out
 #points button::before{content:"";position:absolute;inset:14px;border-radius:50%;border:4px solid #fff;background:#17181b;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 5px rgba(255,255,255,.22),0 2px 8px rgba(0,0,0,.6);transition:inset .15s,background .15s}
 #points button:hover::before{inset:12px}#points button[aria-expanded=true]::before{inset:12px;background:var(--gt-accent)}
 #points button:focus-visible{outline-offset:-5px}
-#points .loin{opacity:0;pointer-events:none}
+#points .loin,#points .sous{opacity:0;pointer-events:none}
 #legende{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,calc(100% - 16px));margin:0;padding:9px 13px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#151517;color:#f4f1ea;font-size:.88rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
 #legende:empty{display:none}#legende b{display:block;font-size:.95rem}
 /* téléphone : « À bord » sur toute la largeur, puis les vues sur une seule ligne */
-@container (max-width:560px){#commandes{flex-direction:column;align-items:stretch}#bord{min-height:48px}#vues{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#vues button{padding:0 2px;font-size:clamp(.72rem,3.5cqw,.95rem);letter-spacing:-.01em}}
+@container (max-width:560px){#legende{max-width:200px;padding:7px 11px 8px;font-size:.84rem}#commandes{flex-direction:column;align-items:stretch}#bord{min-height:48px}#vues{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#vues button{padding:0 2px;font-size:clamp(.72rem,3.5cqw,.95rem);letter-spacing:-.01em}}
 /* cadre large et bas (iframe) : boutons et aide sur la même ligne */
 @media (max-height:700px) and (min-width:900px){#bas{display:flex;align-items:center;gap:18px}#bas #aide{margin:0;flex:1;font-size:.8rem;line-height:1.35}#bas #commandes{flex-wrap:nowrap;white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

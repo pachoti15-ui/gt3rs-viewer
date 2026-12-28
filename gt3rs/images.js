@@ -212,7 +212,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     });
     points.replaceChildren(...liste.map((r) => r.b));
   }
-  function fermerRepere() { if (!ouvert) return; ouvert.b.setAttribute('aria-expanded', 'false'); ouvert.clavier = false; ouvert = null; legende.replaceChildren(); }
+  function fermerRepere() { if (!ouvert) return; ouvert.b.setAttribute('aria-expanded', 'false'); ouvert.clavier = false; ouvert = null; legende.replaceChildren(); demander(); }
   function ouvrirRepere(r) {
     fermerRepere(); ouvert = r; r.b.setAttribute('aria-expanded', 'true');
     const titre = document.createElement('b'); titre.textContent = r.nom; legende.replaceChildren(titre, r.texte);
@@ -231,12 +231,14 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     }
     if (ouvert && !ouvert.vu && !vol) fermerRepere();
     if (ouvert) {
-      const { x, y } = ouvert, l = legende.offsetWidth, m = legende.offsetHeight, X = Math.max(8, Math.min(L - l - 8, x - l / 2));
-      const libre = (b) => b >= 8 && b + m <= H - 8 && !zones.some((z) => X < z[2] + 6 && X + l > z[0] - 6 && b < z[3] + 6 && b + m > z[1] - 6);
-      const haut = y - 20 - m, bas = y + 20, b = libre(haut) ? haut : libre(bas) ? bas : haut >= 8 ? haut : Math.min(bas, H - m - 8);
+      const { x, y } = ouvert, l = legende.offsetWidth, m = legende.offsetHeight, milieu = Math.max(8, Math.min(L - l - 8, x - l / 2)), haut = y - 20 - m, bas = y + 20;
+      const libre = (X, b) => b >= 8 && b + m <= H - 8 && x > X && x < X + l && !zones.some((z) => X < z[2] + 6 && X + l > z[0] - 6 && b < z[3] + 6 && b + m > z[1] - 6);
+      const places = [milieu, 8, L - l - 8].flatMap((X) => [[X, haut], [X, bas]]); // au-dessus ou au-dessous du repère, sans couvrir les boutons si possible
+      const [X, b] = places.find((p) => libre(...p)) ?? [milieu, haut >= 8 ? haut : Math.min(bas, H - m - 8)];
       legende.style.transform = `translate(${Math.round(X)}px,${Math.round(b)}px)`;
+      for (const r of liste) r.sous = r !== ouvert && r.x > X - 12 && r.x < X + l + 12 && r.y > b - 12 && r.y < b + m + 12; // sous la légende : effacé le temps de la lire
     }
-    for (const r of liste) { r.b.classList.toggle('loin', !r.vu); r.b.style.transform = `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px)`; }
+    for (const r of liste) { r.b.classList.toggle('loin', !r.vu); r.b.classList.toggle('sous', !!ouvert && !!r.sous); r.b.style.transform = `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px)`; }
   }
   bascule.onclick = () => { avecReperes = !avecReperes; bascule.setAttribute('aria-pressed', avecReperes); points.hidden = !avecReperes; fermerRepere(); demander(); };
   legende.onclick = fermerRepere;

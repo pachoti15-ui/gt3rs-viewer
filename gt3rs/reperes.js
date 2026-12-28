@@ -19,7 +19,7 @@ const CAYMAN = {
     ['Siège passager', 'Le même siège que le vôtre, cousu de gris.', 70, -38],
   ],
   passager: [
-    ['Boîte à gants', 'Elle s’ouvre face au passager, sous la planche de bord.', 4, -28.6],
+    ['Boîte à gants', 'Elle s’ouvre face au passager, sous la planche de bord.', 4, -26.5],
     ['Écran central', 'Écran tactile, bien visible aussi depuis la place passager.', -29.6, -23.5],
     ['Sélecteur PDK', PDK_GT, -39.6, -32.5],
     ['Aérateurs', 'Des aérateurs ronds, posés au-dessus de l’écran central.', -34.4, -15],
@@ -29,9 +29,9 @@ const CAYMAN = {
   ],
   sieges: [
     ['Moteur', 'Il est derrière cette cloison : la Cayman a son moteur en position centrale.', 0, -16],
-    ['Siège conducteur', 'Appuie-tête et dossier cousus de gris. C’est votre place.', 25, -21],
-    ['Siège passager', 'Même siège, mêmes coutures grises.', -25, -21],
-    ['Accoudoir', 'Accoudoir central, avec un vide-poche ouvert juste devant.', 0, -37],
+    ['Siège conducteur', 'Appuie-tête et dossier cousus de gris. C’est votre place.', 30, -21],
+    ['Siège passager', 'Même siège, mêmes coutures grises.', -31, -21],
+    ['Accoudoir', 'Accoudoir central, avec un vide-poche ouvert juste devant.', 0, -40],
   ],
 };
 

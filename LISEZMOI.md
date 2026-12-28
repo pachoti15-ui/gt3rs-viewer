@@ -41,7 +41,9 @@ Ajoute un numéro à l'adresse du script, et change-le à chaque mise à jour : 
 
 - Un glissé horizontal fait tourner la voiture, qui s'arrête en douceur sur une image nette. Sur téléphone, un glissé vertical fait défiler la page et deux doigts zooment.
 - Flèches pour tourner ou regarder, plus et moins pour zoomer, Échap pour sortir de l'habitacle.
-- Si le visiteur a demandé moins d'animations dans son système, la voiture tourne sans élan ni fondu.
+- À la première visite, la voiture se tourne une fois, de presque face à trois quarts, quand le lecteur est à l'écran. Le moindre geste l'arrête.
+- Entre dehors et l'habitacle, et d'une place à l'autre, l'image s'efface avec un léger zoom.
+- Si le visiteur a demandé moins d'animations dans son système, il n'y a ni tour d'accueil, ni passages, ni élan, ni fondu.
 
 ### Repères à bord
 

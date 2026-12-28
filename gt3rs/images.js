@@ -31,6 +31,8 @@ const image = (url) => new Promise((ok, non) => { const i = new Image(); i.decod
 const fondu = (t) => { const x = Math.max(0, Math.min(1, (t - 0.25) / 0.5)); return x * x * (3 - 2 * x); };
 const souris = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+let introFaite = false; // le petit tour d'accueil n'a lieu qu'une fois par visite de la page
+
 export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   const $ = (id) => racine.getElementById(id);
   const scene = $('scene'), dehors = $('vue'), dedans = $('bordvue'), etat = $('etat'), charge = $('charge'), bord = $('bord'), trait = dehors.getContext('2d');
@@ -52,7 +54,10 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
 
   // ---------- dehors : une image tous les 7,5 degrés, chargées de proche en proche
   const tours = {}; // version -> images déjà reçues
-  let angle = EXT['Trois quarts'], zoom = 1, elan = 0, but = null, inertie = 160, pause = 0; // but : image vers laquelle la vue glisse
+  // Accueil : la voiture part presque de face et vient se poser de trois quarts, une fois ses images reçues et le lecteur à l'écran.
+  const POSE = EXT['Trois quarts'];
+  let intro = introFaite || calme || versBord || navigator.connection?.saveData || !window.IntersectionObserver ? null : { prete: false, vue: false, part: 0 };
+  let angle = intro ? POSE - 4 : POSE, zoom = 1, elan = 0, but = null, inertie = 160, pause = 0; // but : image vers laquelle la vue glisse
   const boucle = (i) => ((Math.round(i) % VUES) + VUES) % VUES;
   async function chargerTour(v) {
     const t = tours[v] ??= { images: [], lancee: false, vues: 0 }; const n = boucle(angle);
@@ -60,12 +65,12 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     t.images[n] ??= await image(url(v, String(n).padStart(2, '0')));
     if (t.lancee) return; t.lancee = true;
     const pas = navigator.connection?.saveData ? [8, 4, 2] : [8, 4, 2, 1], ordre = [];
-    for (const p of pas) for (let i = 0; i < VUES; i += p) { const k = boucle(n + i); if (!ordre.includes(k)) ordre.push(k); }
+    for (const p of pas) for (let i = 0; i < VUES; i += p) { const k = boucle(n + i); if (!ordre.length && intro) for (let j = n; j <= POSE; j++) ordre.push(j); if (!ordre.includes(k)) ordre.push(k); }
     const suite = async () => {
       while (ordre.length && !signal.aborted) {
         if (version !== v) { t.lancee = false; return; } // une autre voiture est affichée : on reprendra plus tard
         const k = ordre.shift(); t.vues = 1 - ordre.length / VUES; avancer(); if (t.images[k]) continue;
-        try { t.images[k] = await image(url(v, String(k).padStart(2, '0'))); if (version === v && !abord) demander(); } catch (e) { console.warn(e.message); }
+        try { t.images[k] = await image(url(v, String(k).padStart(2, '0'))); if (version === v && !abord) demander(); preparerIntro(); } catch (e) { console.warn(e.message); }
       }
     };
     Promise.all([suite(), suite(), suite(), suite(), suite()]).then(() => { if (!ordre.length) { t.vues = 2; avancer(); } });
@@ -86,8 +91,22 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   function animer(t) { // élan après un glissé, ou rotation vers l'angle d'un bouton
     const dt = Math.min(50, t - dernier || 16); dernier = t;
     if (signal.aborted || abord) { anime = false; return; }
-    if (but !== null) { const r = but - angle; if (Math.abs(r) < 0.2) { /* en dessous, le fondu ne montre déjà plus que cette image */ angle = but; but = null; dire(); } else angle += r * (1 - Math.exp(-dt / inertie)); }
-    peindreExt(); anime = but !== null; if (anime) requestAnimationFrame(animer);
+    if (intro?.de !== undefined) {
+      intro.part = Math.min(1, intro.part + dt / 2100); const k = intro.part ** 0.7; angle = intro.de + (POSE - intro.de) * k * k * (3 - 2 * k);
+      if (intro.part === 1) { angle = POSE; intro = null; dire(); }
+    } else if (but !== null) { const r = but - angle; if (Math.abs(r) < 0.2) { /* en dessous, le fondu ne montre déjà plus que cette image */ angle = but; but = null; dire(); } else angle += r * (1 - Math.exp(-dt / inertie)); }
+    peindreExt(); anime = but !== null || intro?.de !== undefined; if (anime) requestAnimationFrame(animer);
+  }
+  function preparerIntro() {
+    if (!intro || intro.prete || !intro.vue) return;
+    for (let i = angle; i <= POSE; i++) if (!tours[version]?.images[i]) return;
+    intro.prete = introFaite = true; setTimeout(() => { if (intro && !abord) { intro.de = angle; bouger(); } }, 500);
+  }
+  function finirIntro(vers) { if (!intro) return; const lancee = intro.de !== undefined; intro = null; introFaite = true; if (lancee || vers !== undefined) glisser(vers ?? Math.round(angle), 160); if (vers === undefined && Math.round(angle) !== POSE) choisie(null); }
+  if (intro) {
+    const oeil = new IntersectionObserver((l) => { if (intro) intro.vue = l[l.length - 1].isIntersecting; preparerIntro(); if (!intro || intro.prete) oeil.disconnect(); }, { threshold: 0.6 });
+    oeil.observe(scene); signal.addEventListener('abort', () => oeil.disconnect());
+    for (const g of ['pointerdown', 'keydown']) racine.addEventListener(g, () => finirIntro(), { capture: true, signal }); // le moindre geste l'arrête
   }
   function glisser(vers, duree) { // rejoint une image entière, pour ne jamais s'arrêter entre deux
     if (calme) { angle = vers; but = null; demander(); dire(); } else { but = vers; inertie = duree; bouger(); }
@@ -95,7 +114,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   function dire() { const d = Math.round(boucle(angle) * 360 / VUES); dehors.setAttribute('aria-valuenow', d); dehors.setAttribute('aria-valuetext', (Object.keys(EXT).find((k) => EXT[k] === boucle(angle)) ?? `${d} degrés`)); }
   function bouger() { if (!anime) { anime = true; dernier = performance.now(); requestAnimationFrame(animer); } }
   function placerExt(nom) {
-    const c = EXT[nom]; zoom = 1; elan = 0; glisser(Math.round(angle + ((c - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 160); demander();
+    const c = EXT[nom]; intro = null; zoom = 1; elan = 0; glisser(Math.round(angle + ((c - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 160); demander();
   }
   function zoomExt(f) { zoom = Math.max(1, Math.min(2.2, zoom * f)); demander(); }
 
@@ -261,7 +280,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   }
   const annoncer = () => hote.dispatchEvent(new CustomEvent('version', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
   hote.choisirVersion = async (v) => {
-    if (v === version) return; version = v; demande++; annoncer(); bord.disabled = false;
+    if (v === version) return; version = v; demande++; finirIntro(POSE); annoncer(); bord.disabled = false;
     if (!abord) { afficher(); return; }
     const garde = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true');
     try { if (await ouvrir(vueInt, !garde)) afficher(); } catch (e) { console.warn(e.message); if (v === version) secours(v, true); }

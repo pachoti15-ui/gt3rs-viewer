@@ -86,6 +86,19 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   function avancer() { const p = tours[version]?.vues ?? 0; charge.hidden = abord || p > 1; charge.firstElementChild.style.transform = `scaleX(${Math.min(1, p)})`; }
   function plusProche(l, n) { for (let d = 0; d <= VUES / 2; d++) for (const k of [boucle(n + d), boucle(n - d)]) if (l[k]) return l[k]; return null; }
   let peinte = null; // la voiture qui est sur la toile
+  // ---------- entrer en deux temps : toucher la voiture la met de profil et l'approche, « Entrer » fait monter à bord
+  const PROFIL = EXT['Profil'], entree = $('entree'); let devant = false, zoomBut = null;
+  function approcher() {
+    if (abord || devant || !tours[version]?.images.length) return;
+    devant = true; entree.hidden = false; finirIntro(); elan = 0; choisie('Profil');
+    glisser(Math.round(angle + ((PROFIL - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 230); viserZoom(1.55); dire();
+    etat.textContent = '';
+  }
+  function reculer(garderZoom) { if (!devant) return; devant = false; entree.hidden = true; if (!garderZoom) viserZoom(1); }
+  function viserZoom(z) { if (calme) { zoom = z; zoomBut = null; demander(); } else { zoomBut = z; bouger(); } }
+  $('entrer').onclick = () => bord.onclick();
+  $('retour').onclick = () => { reculer(); dehors.focus({ preventScroll: true }); };
+  entree.addEventListener('keydown', (e) => { if (e.key === 'Escape') { reculer(); dehors.focus({ preventScroll: true }); } });
   function peindreExt() {
     const W = dehors.width, H = dehors.height, l0 = tours[version]?.images ?? [], im = plusProche(l0, angle); if (!im || !W) return;
     if (peinte && peinte !== version && !scene.classList.contains('attente')) effacer(dehors, 1); // une voiture se fond dans l'autre, sous le même angle
@@ -106,7 +119,8 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       intro.part = Math.min(1, intro.part + dt / 2100); const k = intro.part ** 0.7; angle = intro.de + (POSE - intro.de) * k * k * (3 - 2 * k);
       if (intro.part === 1) { angle = POSE; intro = null; dire(); }
     } else if (but !== null) { const r = but - angle; if (Math.abs(r) < 0.2) { /* en dessous, le fondu ne montre déjà plus que cette image */ angle = but; but = null; dire(); } else angle += r * (1 - Math.exp(-dt / inertie)); }
-    peindreExt(); anime = but !== null || intro?.de !== undefined; if (anime) requestAnimationFrame(animer);
+    if (zoomBut !== null) { const r = zoomBut - zoom; if (Math.abs(r) < 0.004) { zoom = zoomBut; zoomBut = null; } else zoom += r * (1 - Math.exp(-dt / 230)); }
+    peindreExt(); anime = but !== null || zoomBut !== null || intro?.de !== undefined; if (anime) requestAnimationFrame(animer);
   }
   function preparerIntro() {
     if (!intro || intro.prete || !intro.vue) return;
@@ -125,9 +139,9 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   function dire() { const d = Math.round(boucle(angle) * 360 / VUES); dehors.setAttribute('aria-valuenow', d); dehors.setAttribute('aria-valuetext', (Object.keys(EXT).find((k) => EXT[k] === boucle(angle)) ?? `${d} degrés`)); }
   function bouger() { if (!anime) { anime = true; dernier = performance.now(); requestAnimationFrame(animer); } }
   function placerExt(nom) {
-    const c = EXT[nom]; intro = null; zoom = 1; elan = 0; glisser(Math.round(angle + ((c - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 160); demander();
+    const c = EXT[nom]; intro = null; reculer(true); zoomBut = null; zoom = 1; elan = 0; glisser(Math.round(angle + ((c - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 160); demander();
   }
-  function zoomExt(f) { zoom = Math.max(1, Math.min(2.2, zoom * f)); demander(); }
+  function zoomExt(f) { zoomBut = null; zoom = Math.max(1, Math.min(2.2, zoom * f)); demander(); }
 
   // ---------- à bord : panorama projeté par un petit programme WebGL
   const panos = {}; let gl = null, prog = null, textures = {}, montre = null, lacet = 0, tangage = 0, champ = 60;
@@ -307,7 +321,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       b.onclick = async () => { if (!abord) { placerExt(n); choisie(n); return; } try { if (await ouvrir(n)) choisie(n); } catch (e) { console.warn(e.message); etat.textContent = 'Cette vue n’a pas pu être chargée. Réessayez.'; } };
       return b;
     }));
-    $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
+    $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner, touchez-la pour monter à bord. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
     bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (abord) sonder(); else { fermerRepere(); arreterMouvement(); } zones = null; avancer();
   }
   bord.onclick = async () => {
@@ -317,7 +331,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     try { if (!await ouvrir('Conducteur', true)) return; }
     catch (e) { console.warn(e.message); if (v === version) secours(v, true); return; }
     finally { if (v === version) bord.disabled = false; }
-    effacer(dehors, 1.3); abord = true; boutons(); taille(); regarder('Conducteur', 'avance'); choisie('Conducteur');
+    effacer(dehors, 1.3); reculer(true); zoomBut = null; zoom = 1; abord = true; boutons(); taille(); regarder('Conducteur', 'avance'); choisie('Conducteur');
   };
   async function afficher() { // la voiture choisie, dehors
     const v = version, t = setTimeout(() => { if (v === version && !abord) { etat.textContent = 'Chargement de la voiture…'; scene.classList.add('attente'); } }, 150);
@@ -328,7 +342,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   }
   const annoncer = () => hote.dispatchEvent(new CustomEvent('version', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
   hote.choisirVersion = async (v) => {
-    if (v === version) return; version = v; demande++; finirIntro(POSE); annoncer(); bord.disabled = false;
+    if (v === version) return; version = v; demande++; reculer(); finirIntro(POSE); annoncer(); bord.disabled = false;
     if (!abord) { afficher(); return; }
     const garde = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true');
     try { if (await ouvrir(vueInt, !garde)) afficher(); } catch (e) { console.warn(e.message); if (v === version) secours(v, true); }
@@ -336,7 +350,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   $('reserver').onclick = () => hote.dispatchEvent(new CustomEvent('reserver', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
 
   // ---------- gestes, molette, clavier
-  const doigts = new Map(); let ecart = 0, quand = 0, parti = false, depart = 0, touche = [0, 0];
+  const doigts = new Map(); let ecart = 0, quand = 0, parti = false, depart = 0, touche = [0, 0], multiple = false;
   const relacher = (e) => {
     if (!doigts.delete(e.pointerId)) return;
     ecart = 0; clearTimeout(pause); if (abord || doigts.size) { parti = doigts.size > 0; elan = 0; return; }
@@ -346,7 +360,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   // Deux doigts sur la voiture : c'est un zoom, pas un défilement de la page.
   dehors.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   for (const c of [dehors, dedans]) {
-    c.addEventListener('pointerdown', (e) => { if (e.button) return; poser(); c.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; elan = 0; but = null; parti = e.pointerType !== 'touch' || abord; depart = e.clientX; quand = e.timeStamp; touche = [e.clientX, e.clientY]; });
+    c.addEventListener('pointerdown', (e) => { if (e.button) return; poser(); c.setPointerCapture(e.pointerId); multiple = doigts.size > 0; doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; elan = 0; but = null; parti = e.pointerType !== 'touch' || abord; depart = e.clientX; quand = e.timeStamp; touche = [e.clientX, e.clientY]; });
     c.addEventListener('pointermove', (e) => {
       const p = doigts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -354,21 +368,24 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       if (!parti) { if (Math.abs(e.clientX - depart) < 5) return; parti = true; return; } // un doigt qui fait défiler la page ne tourne pas la voiture
       if (dx || dy) choisie(null);
       if (abord) { const k = champ / c.clientHeight; lacet -= dx * k; tangage += dy * k; viser(); return; }
-      const pas = -dx * VUES * 0.8 / Math.max(420, c.clientWidth); but = null; angle += pas;
+      reculer(true); const pas = -dx * VUES * 0.8 / Math.max(420, c.clientWidth); but = null; angle += pas;
       elan = Math.max(-0.05, Math.min(0.05, 0.6 * pas / Math.max(8, e.timeStamp - quand) + 0.4 * elan)); quand = e.timeStamp; demander();
       clearTimeout(pause); pause = setTimeout(() => { if (doigts.size === 1 && !abord) { elan = 0; glisser(Math.round(angle), 90); } }, 90);
     });
     c.addEventListener('pointerup', relacher); c.addEventListener('pointercancel', relacher);
   }
+  dehors.addEventListener('click', (e) => { if (Math.hypot(e.clientX - touche[0], e.clientY - touche[1]) < 6 && !doigts.size && !multiple) approcher(); }); // un glissé tourne la voiture, un toucher l'approche
   dedans.addEventListener('click', (e) => { if (Math.hypot(e.clientX - touche[0], e.clientY - touche[1]) < 6) fermerRepere(); }); // toucher à côté referme la légende
   for (const c of [dehors, dedans, points]) {
     c.addEventListener('keydown', (e) => {
       const f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], z = { '+': 0.9, '=': 0.9, '-': 1.1 }[e.key];
       if (e.key === 'Escape' && ouvert) { fermerRepere(); return; }
+      if (!abord && c === dehors && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); approcher(); $('entrer').focus({ preventScroll: true }); return; }
+      if (e.key === 'Escape' && devant) { reculer(); return; }
       if (e.key === 'Escape' && abord) { bord.click(); bord.focus(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || !f && !z || (!abord && f?.[1])) return;
       e.preventDefault(); poser(); if (f) choisie(null);
-      if (abord) { if (f) { lacet += f[0] * 5; tangage += f[1] * 4; viser(); } else zoomInt(z); } else if (f) { elan = 0; glisser(Math.round(but ?? angle) + f[0], 70); } else zoomExt(1 / z);
+      if (abord) { if (f) { lacet += f[0] * 5; tangage += f[1] * 4; viser(); } else zoomInt(z); } else if (f) { elan = 0; reculer(true); glisser(Math.round(but ?? angle) + f[0], 70); } else zoomExt(1 / z);
     });
   }
   // Dehors, la molette seule fait défiler la page.

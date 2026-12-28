@@ -1,29 +1,30 @@
-/* Voiture dehors en images calculées d'avance (Blender Cycles), habitacle en vraies photos.
+/* Vue en images calculées d'avance (Blender Cycles) : tour complet dehors, panoramas à bord.
    images/<version>/00.webp à 47.webp : un tour, de face puis vers le côté gauche de la voiture.
-   images/habitacle/*.webp : photos libres de droits, auteurs et licences dans PHOTOS (à garder affichés). */
+   conducteur, passager, sieges : panoramas équirectangulaires. conducteur-detail : l'avant, deux fois plus fin. */
 const VUES = 48, LARG = 1280, HAUT = 960, CENTRE = 0.52, UTILE = 0.8; // UTILE : part de la largeur toujours visible (la voiture de profil en occupe 0,72)
+const RAD = Math.PI / 180;
 const EXT = { 'Trois quarts': 5, Face: 0, Profil: 12, Arrière: 24 };
-const COMMONS = 'https://commons.wikimedia.org/wiki/File:', CC = 'https://creativecommons.org/licenses/';
-const SA4 = ['CC BY-SA 4.0', CC + 'by-sa/4.0/deed.fr'], BY4 = ['CC BY 4.0', CC + 'by/4.0/deed.fr'];
-const PHOTOS = {
-  'gt3rs-volant': { auteur: 'Sokrates 399', licence: SA4, fiche: '992_GT3_RS_IR1.jpg', texte: 'Volant, compteurs et console d’une 911 GT3 RS' },
-  'gt3rs-planche': { auteur: 'Sokrates 399', licence: SA4, fiche: '992_GT3_RS_IR3.jpg', texte: 'Planche de bord d’une 911 GT3 RS vue du côté passager' },
-  'gt3rs-sieges': { auteur: 'Sokrates 399', licence: SA4, fiche: '992_GT3_RS_IR4.jpg', texte: 'Sièges baquets, harnais et arceau d’une 911 GT3 RS' },
-  'gt3rs-baquet': { auteur: 'Sokrates 399', licence: SA4, fiche: '992_GT3_RS_IR2.jpg', texte: 'Siège baquet du conducteur d’une 911 GT3 RS' },
-  'cayman-volant': { auteur: 'Sokrates 399', licence: BY4, fiche: '718T_IR3.jpg', texte: 'Volant et poste de conduite d’une 718 Cayman T' },
-  'cayman-planche': { auteur: 'Sokrates 399', licence: SA4, fiche: '718T_IR.jpg', texte: 'Planche de bord d’une 718 Cayman T vue du côté passager' },
-  'cayman-sieges': { auteur: 'Sokrates 399', licence: BY4, fiche: '718T_IR4.jpg', texte: 'Sièges baquets d’une 718 Cayman T' },
+// cadre d'un panorama : [gauche, droite, bas, haut] en part du 360 x 180 degrés
+const ENTIER = [0, 1, 0, 1], AVANT = [1 / 3, 2 / 3, 0.30, 0.62], ARRIERE = [0.18, 0.82, 0.12, 0.74];
+const INT = { // regard en degrés : lacet (droite positif), tangage, ouverture verticale
+  Conducteur: { image: 'conducteur', detail: 'conducteur-detail', regard: [8, -13, 60] },
+  Passager: { image: 'passager', regard: [-38, -16, 62] },
+  Sièges: { image: 'sieges', cadre: ARRIERE, regard: [0, -20, 62], bornes: [78, -66, 26] }, // vers l'arrière seulement
+  Compteurs: { image: 'conducteur', detail: 'conducteur-detail', regard: [3, -15, 27] },
 };
-// Vues à bord : photo, point regardé (part de la largeur et de la hauteur) et grossissement.
-const GT3RS = {
-  note: 'Photos d’une vraie 911 GT3 RS ; teintes et finitions peuvent varier.',
-  vues: { Volant: ['gt3rs-volant', 0.45, 0.42, 1], Cadrans: ['gt3rs-planche', 0.42, 0.17, 2.5], Console: ['gt3rs-volant', 0.66, 0.65, 1.9], Planche: ['gt3rs-planche', 0.5, 0.42, 1], Sièges: ['gt3rs-sieges', 0.42, 0.22, 1], Baquet: ['gt3rs-baquet', 0.66, 0.34, 1] },
-};
-const CAYMAN = {
-  note: 'Photos d’une vraie 718 Cayman T, habitacle très proche de la Cayman S.',
-  vues: { Volant: ['cayman-volant', 0.45, 0.4, 1], Cadrans: ['cayman-volant', 0.32, 0.31, 2.3], Console: ['cayman-planche', 0.42, 0.56, 1.9], Planche: ['cayman-planche', 0.5, 0.36, 1], Sièges: ['cayman-sieges', 0.42, 0.2, 1] },
-};
-const BORD = { cayman: CAYMAN, 1398: GT3RS, 1292: GT3RS };
+
+const SOMMET = 'attribute vec2 p;varying vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}';
+const FRAGMENT = `precision highp float;varying vec2 q;uniform vec2 champ,regard;uniform vec4 cadre,cadre2;uniform sampler2D fond,fin;uniform float avecFin;
+void main(){
+  vec3 d=vec3(q.x*champ.x,q.y*champ.y,1.);
+  float s=sin(regard.y),c=cos(regard.y);
+  d=vec3(d.x,d.y*c+d.z*s,d.z*c-d.y*s);
+  float lon=mod(atan(d.x,d.z)+regard.x+3.14159265,6.2831853)/6.2831853,lat=atan(d.y,length(d.xz))/3.14159265+.5;
+  vec2 u=vec2((lon-cadre.x)/(cadre.y-cadre.x),(lat-cadre.z)/(cadre.w-cadre.z));
+  vec3 t=texture2D(fond,clamp(u,0.,1.)).rgb;
+  if(avecFin>.5){vec2 v=vec2((lon-cadre2.x)/(cadre2.y-cadre2.x),(lat-cadre2.z)/(cadre2.w-cadre2.z));vec2 m=smoothstep(0.,.04,v)*smoothstep(0.,.04,1.-v);if(m.x*m.y>0.)t=mix(t,texture2D(fin,v).rgb,m.x*m.y);}
+  gl_FragColor=vec4(t,1.);
+}`;
 
 const image = (url) => new Promise((ok, non) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => non(new Error('image absente : ' + url)); i.src = url; });
 
@@ -34,7 +35,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   const $ = (id) => racine.getElementById(id);
   const scene = $('scene'), dehors = $('vue'), dedans = $('bordvue'), etat = $('etat'), charge = $('charge'), bord = $('bord'), trait = dehors.getContext('2d');
   const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let version = hote.getAttribute('version'), abord = false, vueInt = 'Volant', prevu = 0;
+  let version = hote.getAttribute('version'), abord = false, vueInt = 'Conducteur', prevu = 0;
   // Le ?v=… de la balise <script> suit jusqu'aux images : le changer dans la page suffit pour faire recharger code et images.
   const url = (v, n) => new URL(`images/${v}/${n}.webp${new URL(base).search}`, base).href;
   const demander = () => { if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; if (!signal.aborted) (abord ? peindreInt : peindreExt)(); }); };
@@ -88,71 +89,85 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   }
   function zoomExt(f) { zoom = Math.max(1, Math.min(2.2, zoom * f)); demander(); }
 
-  // ---------- à bord : vraies photos, à parcourir et à agrandir
-  const recues = {}, plume = dedans.getContext('2d'); let montre = null, avant = null, passage = 1, x0 = 0.5, y0 = 0.5, gros = 1, visee = null, suivant = 0;
-  const chargerPhoto = (n) => (recues[n] ??= image(url('habitacle', n)).catch((e) => { delete recues[n]; throw e; }));
-  const couvrir = (im) => Math.max(dedans.width / im.naturalWidth, dedans.height / im.naturalHeight); // la photo remplit toujours le cadre
-  function borner(p, im) { // jamais de vide autour de la photo
-    p.g = Math.max(1, Math.min(4, p.g)); const e = couvrir(im) * p.g, l = Math.min(0.5, dedans.width / (2 * im.naturalWidth * e)), h = Math.min(0.5, dedans.height / (2 * im.naturalHeight * e));
-    p.x = Math.max(l, Math.min(1 - l, p.x)); p.y = Math.max(h, Math.min(1 - h, p.y)); return p;
+  // ---------- à bord : panorama projeté par un petit programme WebGL
+  const panos = {}; let gl = null, prog = null, textures = {}, montre = null, lacet = 0, tangage = 0, champ = 60;
+  function preparer() {
+    if (gl) return true;
+    gl = dedans.getContext('webgl', { antialias: false, alpha: false }); if (!gl) return false;
+    const s = (t, x) => { const o = gl.createShader(t); gl.shaderSource(o, x); gl.compileShader(o); gl.attachShader(prog, o); };
+    prog = gl.createProgram(); s(gl.VERTEX_SHADER, SOMMET); s(gl.FRAGMENT_SHADER, FRAGMENT); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(prog)); gl = null; return false; }
+    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.bindAttribLocation(prog, 0, 'p'); gl.vertexAttribPointer(gl.getAttribLocation(prog, 'p'), 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); textures = {}; return true;
   }
-  function placer(p) { if (!montre) return; ({ x: x0, y: y0, g: gros } = borner(p, montre.im)); demander(); }
-  function poser(im, p) { const e = couvrir(im) * p.g; plume.drawImage(im, dedans.width / 2 - p.x * im.naturalWidth * e, dedans.height / 2 - p.y * im.naturalHeight * e, im.naturalWidth * e, im.naturalHeight * e); }
+  dedans.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; });
+  dedans.addEventListener('webglcontextrestored', () => { if (preparer()) demander(); });
+  function texture(cle, im) {
+    if (textures[cle]) return textures[cle];
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE); let src = im;
+    if (im.naturalWidth > max) { src = document.createElement('canvas'); src.width = max; src.height = Math.round(im.naturalHeight * max / im.naturalWidth); src.getContext('2d').drawImage(im, 0, 0, src.width, src.height); }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return (textures[cle] = t);
+  }
+  function liberer(garder) { if (gl) for (const k in textures) if (!k.startsWith(garder + '/')) { gl.deleteTexture(textures[k]); delete textures[k]; } }
+  const chargerPano = (v, n) => (panos[v + '/' + n] ??= image(url(v, n)).catch((e) => { delete panos[v + '/' + n]; throw e; }));
+  const demiChamps = () => { const v = Math.tan(champ * RAD / 2); return [v * dedans.width / dedans.height, v]; };
+  function viser() {
+    const i = INT[vueInt], [h, v] = demiChamps().map((x) => Math.atan(x) / RAD);
+    if (i.bornes) { const [cote, bas, haut] = i.bornes, l = Math.max(0, cote - h); lacet = Math.max(-l, Math.min(l, lacet)); tangage = Math.max(bas + v, Math.min(haut - v, tangage)); }
+    else tangage = Math.max(-70, Math.min(60, tangage));
+    demander();
+  }
+  const large = () => Math.min(88, 2 * Math.atan(Math.tan((INT[vueInt].bornes ? 74 : 60) * RAD) * dedans.height / dedans.width) / RAD); // au plus 120 degrés de large
+  function regarder(nom) {
+    vueInt = nom; const [l, t, f] = INT[nom].regard, a = dedans.width / dedans.height || 1;
+    lacet = l; tangage = t; champ = Math.min(88, 2 * Math.atan(Math.min(Math.tan(f * RAD / 2) * Math.max(1, 1.15 / a), Math.tan(50 * RAD) / a)) / RAD); viser();
+  }
+  function zoomInt(f) { champ = Math.max(18, Math.min(large(), champ * f)); viser(); }
   function peindreInt() {
-    if (!montre || !dedans.width) return; plume.imageSmoothingQuality = 'high'; plume.globalAlpha = 1;
-    if (avant && passage < 1) { poser(avant.im, avant.p); plume.globalAlpha = passage; }
-    poser(montre.im, { x: x0, y: y0, g: gros }); plume.globalAlpha = 1;
-  }
-  function mouvoir(t) { // fondu entre deux photos, ou approche d'un détail sur la même photo
-    const dt = Math.min(50, t - suivant || 16); suivant = t; if (signal.aborted || !abord) { visee = null; passage = 1; avant = null; return; }
-    if (passage < 1) { passage = Math.min(1, passage + dt / 260); if (passage === 1) avant = null; }
-    if (visee) { const k = 1 - Math.exp(-dt / 150), d = Math.abs(visee.x - x0) + Math.abs(visee.y - y0) + Math.abs(visee.g - gros); if (d < 0.002) { placer(visee); visee = null; } else placer({ x: x0 + (visee.x - x0) * k, y: y0 + (visee.y - y0) * k, g: gros + (visee.g - gros) * k }); }
-    peindreInt(); if (visee || passage < 1) requestAnimationFrame(mouvoir);
-  }
-  function animerInt() { suivant = performance.now(); requestAnimationFrame(mouvoir); }
-  function regarder(nom, vite) {
-    vueInt = nom; const [, x, y, g] = BORD[version].vues[nom], p = borner({ x, y, g }, montre.im);
-    if (vite || calme || !abord) { visee = null; placer(p); } else { visee = p; animerInt(); }
-  }
-  function zoomInt(f, px = dedans.width / 2, py = dedans.height / 2) { // f < 1 rapproche ; le point sous la souris reste en place
-    if (!montre) return; visee = null; const g = Math.max(1, Math.min(4, gros / f)), c = couvrir(montre.im), dx = (px - dedans.width / 2) / montre.im.naturalWidth, dy = (py - dedans.height / 2) / montre.im.naturalHeight;
-    placer({ x: x0 + dx / (c * gros) - dx / (c * g), y: y0 + dy / (c * gros) - dy / (c * g), g });
-  }
-  function crediter(n) {
-    const p = PHOTOS[n], lien = (t, h) => { const a = document.createElement('a'); a.href = h; a.target = '_blank'; a.rel = 'noopener'; a.textContent = t; return a; };
-    $('mention').replaceChildren('Photo : ', lien(p.auteur, COMMONS + p.fiche), ', ', lien(...p.licence), ', retouchée'); dedans.setAttribute('aria-label', p.texte + ' (photo). Flèches pour se déplacer, plus et moins pour zoomer, Échap pour sortir.');
+    if (!montre || !dedans.width || !preparer()) return;
+    const u = (n) => gl.getUniformLocation(prog, n), { v, i, fond, fin } = montre;
+    const a = texture(v + '/' + i.image, fond), b = fin ? texture(v + '/' + i.detail, fin) : a;
+    gl.viewport(0, 0, dedans.width, dedans.height);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(u('fond'), 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); gl.uniform1i(u('fin'), 1); gl.uniform1f(u('avecFin'), fin ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform4fv(u('cadre'), i.cadre ?? ENTIER); gl.uniform4fv(u('cadre2'), AVANT);
+    gl.uniform2fv(u('champ'), demiChamps()); gl.uniform2f(u('regard'), lacet * RAD, tangage * RAD); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   let demande = 0;
-  async function ouvrir(nom) { // charge puis montre une photo de l'habitacle ; vrai si elle est affichée
-    const n = ++demande, v = version, fichier = BORD[v].vues[nom][0], t = setTimeout(() => { if (n === demande) etat.textContent = 'Chargement de l’habitacle…'; }, 150);
-    let im; try { im = await chargerPhoto(fichier); } finally { clearTimeout(t); if (n === demande) etat.textContent = ''; }
+  async function ouvrir(nom, garderRegard) { // charge puis montre une place de l'habitacle ; vrai si elle est affichée
+    const n = ++demande, v = version, i = INT[nom], cle = v + '/' + i.image;
+    if (!textures[cle]) etat.textContent = 'Chargement de l’habitacle…';
+    const fond = await chargerPano(v, i.image);
     if (n !== demande || v !== version || signal.aborted) return false;
-    const meme = montre?.im === im;
-    if (abord && montre && !meme && !calme) { avant = { im: montre.im, p: { x: x0, y: y0, g: gros } }; passage = 0; animerInt(); }
-    montre = { im, fichier }; crediter(fichier); regarder(nom, !meme); return true;
+    etat.textContent = ''; liberer(v); montre = { v, i, fond, fin: null };
+    if (!garderRegard) regarder(nom); else demander();
+    if (i.detail) chargerPano(v, i.detail).then((d) => { if (montre?.v === v && montre.i.image === i.image) { montre.fin = d; demander(); } }, () => {});
+    return true;
   }
 
   // ---------- boutons et états
   let boutonsVue = {};
   function choisie(n) { for (const k in boutonsVue) boutonsVue[k].setAttribute('aria-pressed', k === n); }
   function boutons() {
-    boutonsVue = {}; $('vues').replaceChildren(...Object.keys(abord ? BORD[version].vues : EXT).map((n) => {
+    boutonsVue = {}; $('vues').replaceChildren(...Object.keys(abord ? INT : EXT).map((n) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n; boutonsVue[n] = b;
       b.onclick = async () => { if (!abord) { placerExt(n); choisie(n); return; } try { if (await ouvrir(n)) choisie(n); } catch (e) { console.warn(e.message); etat.textContent = 'Cette vue n’a pas pu être chargée. Réessayez.'; } };
       return b;
     }));
-    $('aide').textContent = (abord ? 'Glissez pour parcourir la photo. ' : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer. ' + (abord ? BORD[version].note : 'Images de synthèse, pas des photographies.');
-    if (!abord) $('mention').textContent = 'Image de synthèse';
+    $('aide').textContent = (abord ? 'Glissez pour regarder autour de vous. ' : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
     bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; avancer();
   }
   bord.onclick = async () => {
     if (abord) { demande++; etat.textContent = ''; abord = false; boutons(); taille(); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
+    if (!preparer()) { etat.textContent = 'L’habitacle ne peut pas s’afficher sur ce navigateur.'; return; }
     bord.disabled = true; const v = version;
-    try { if (!await ouvrir(Object.keys(BORD[v].vues)[0])) return; }
+    try { if (!await ouvrir('Conducteur', true)) return; }
     catch (e) { console.warn(e.message); if (v === version) secours(v, true); return; }
     finally { if (v === version) bord.disabled = false; }
-    abord = true; boutons(); taille(); regarder(vueInt, true); choisie(vueInt);
-    for (const [n] of Object.values(BORD[v].vues)) chargerPhoto(n).catch(() => {}); // les autres vues s'ouvriront aussitôt
+    abord = true; boutons(); taille(); regarder('Conducteur'); choisie('Conducteur');
   };
   async function afficher() { // la voiture choisie, dehors
     const v = version, t = setTimeout(() => { if (v === version && !abord) { etat.textContent = 'Chargement de la voiture…'; scene.classList.add('attente'); } }, 150);
@@ -165,13 +180,12 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   hote.choisirVersion = async (v) => {
     if (v === version) return; version = v; demande++; annoncer(); bord.disabled = false;
     if (!abord) { afficher(); return; }
-    const nom = BORD[v].vues[vueInt] ? vueInt : Object.keys(BORD[v].vues)[0];
-    try { if (await ouvrir(nom)) { boutons(); choisie(nom); afficher(); } } catch (e) { console.warn(e.message); if (v === version) secours(v, true); }
+    const garde = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true');
+    try { if (await ouvrir(vueInt, !garde)) afficher(); } catch (e) { console.warn(e.message); if (v === version) secours(v, true); }
   };
   $('reserver').onclick = () => hote.dispatchEvent(new CustomEvent('reserver', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
 
   // ---------- gestes, molette, clavier
-  const milieu = (c, x, y) => { const b = c.getBoundingClientRect(); return [(x - b.left) * c.width / b.width, (y - b.top) * c.height / b.height]; };
   const doigts = new Map(); let ecart = 0, quand = 0, parti = false, depart = 0;
   const relacher = (e) => {
     if (!doigts.delete(e.pointerId)) return;
@@ -186,10 +200,10 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     c.addEventListener('pointermove', (e) => {
       const p = doigts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (doigts.size === 2) { const [a, b] = [...doigts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) { if (abord) zoomInt(ecart / d, ...milieu(c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); else zoomExt(d / ecart); } ecart = d; return; }
+      if (doigts.size === 2) { const [a, b] = [...doigts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (ecart) (abord ? zoomInt : zoomExt)(abord ? ecart / d : d / ecart); ecart = d; return; }
       if (!parti) { if (Math.abs(e.clientX - depart) < 5) return; parti = true; return; } // un doigt qui fait défiler la page ne tourne pas la voiture
       if (dx || dy) choisie(null);
-      if (abord) { const e = couvrir(montre.im) * gros * c.clientWidth / c.width; visee = null; placer({ x: x0 - dx / (montre.im.naturalWidth * e), y: y0 - dy / (montre.im.naturalHeight * e), g: gros }); return; }
+      if (abord) { const k = champ / c.clientHeight; lacet -= dx * k; tangage += dy * k; viser(); return; }
       const pas = -dx * VUES * 0.8 / Math.max(420, c.clientWidth); but = null; angle += pas;
       elan = Math.max(-0.05, Math.min(0.05, 0.6 * pas / Math.max(8, e.timeStamp - quand) + 0.4 * elan)); quand = e.timeStamp; demander();
       clearTimeout(pause); pause = setTimeout(() => { if (doigts.size === 1 && !abord) { elan = 0; glisser(Math.round(angle), 90); } }, 90);
@@ -200,18 +214,18 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       if (e.key === 'Escape' && abord) { bord.click(); bord.focus(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || !f && !z || (!abord && f?.[1])) return;
       e.preventDefault(); if (f) choisie(null);
-      if (abord) { if (f) { visee = null; placer({ x: x0 + f[0] * 0.05 / gros, y: y0 - f[1] * 0.05 / gros, g: gros }); } else zoomInt(z); } else if (f) { elan = 0; glisser(Math.round(but ?? angle) + f[0], 70); } else zoomExt(1 / z);
+      if (abord) { if (f) { lacet += f[0] * 5; tangage += f[1] * 4; viser(); } else zoomInt(z); } else if (f) { elan = 0; glisser(Math.round(but ?? angle) + f[0], 70); } else zoomExt(1 / z);
     });
   }
   // Dehors, la molette seule fait défiler la page.
-  scene.addEventListener('wheel', (e) => { if (abord) { e.preventDefault(); choisie(null); zoomInt(e.deltaY > 0 ? 1.08 : 0.925, ...milieu(dedans, e.clientX, e.clientY)); } else if (e.ctrlKey) { e.preventDefault(); zoomExt(e.deltaY > 0 ? 0.925 : 1.08); } }, { passive: false });
+  scene.addEventListener('wheel', (e) => { if (abord) { e.preventDefault(); zoomInt(e.deltaY > 0 ? 1.08 : 0.925); } else if (e.ctrlKey) { e.preventDefault(); zoomExt(e.deltaY > 0 ? 0.925 : 1.08); } }, { passive: false });
 
   function taille() {
     const r = Math.min(devicePixelRatio, scene.clientWidth < 560 ? 3 : 2), W = Math.round(scene.clientWidth * r), H = Math.round(scene.clientHeight * r), c = abord ? dedans : dehors; if (!W || !H || (c.width === W && c.height === H)) return;
-    c.width = W; c.height = H;
-    if (abord) { const n = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true'); if (n) regarder(n, true); else placer({ x: x0, y: y0, g: gros }); prevu && cancelAnimationFrame(prevu); prevu = 0; peindreInt(); }
+    const avant = c.width / c.height; c.width = W; c.height = H;
+    if (abord) { const n = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true'); if (n && Math.abs(avant - W / H) > 0.15) regarder(n); else { champ = Math.min(champ, large()); viser(); } prevu && cancelAnimationFrame(prevu); prevu = 0; peindreInt(); }
     else peindreExt();
   }
-  const suivi = new ResizeObserver(taille); suivi.observe(scene); signal.addEventListener('abort', () => { suivi.disconnect(); });
+  const suivi = new ResizeObserver(taille); suivi.observe(scene); signal.addEventListener('abort', () => { suivi.disconnect(); gl?.getExtension('WEBGL_lose_context')?.loseContext(); });
   boutons(); choisie('Trois quarts'); dire(); taille(); annoncer(); afficher().then(() => { if (versBord && !abord && !signal.aborted) bord.onclick(); });
 }

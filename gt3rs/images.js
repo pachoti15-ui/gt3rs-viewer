@@ -236,6 +236,41 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     if (appui?.[0] !== e.pointerId || !e.buttons || Math.hypot(e.clientX - appui[1], e.clientY - appui[2]) < 6) return;
     appui = null; dedans.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; parti = true;
   });
+
+  // ---------- regarder en bougeant le téléphone. Le bouton n'apparaît que si le capteur répond ; sur iPhone il faut d'abord demander l'accord.
+  const Capteur = window.DeviceOrientationEvent, mouvement = $('mouvement'), accordRequis = typeof Capteur?.requestPermission === 'function';
+  let suit = false, avant = null, reste = [0, 0], course = 0, minuterie = 0, sonde = false;
+  function direction(e) { // vers où pointe le dos du téléphone, en degrés : cap (droite positif) et hauteur. Ne dépend pas du sens de l'écran.
+    const [a, b, g] = [e.alpha ?? 0, e.beta, e.gamma].map((x) => x * RAD);
+    const x = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g), y = Math.cos(a) * Math.sin(b) * Math.cos(g) - Math.sin(a) * Math.sin(g), z = -Math.cos(b) * Math.cos(g);
+    return [Math.atan2(x, y) / RAD, Math.asin(Math.max(-1, Math.min(1, z))) / RAD];
+  }
+  function orienter(e) {
+    if (e.beta === null || e.gamma === null) return;
+    if (!suit) { if (sonde) { sonde = false; removeEventListener('deviceorientation', orienter); mouvement.hidden = false; zones = null; demander(); } return; }
+    clearTimeout(minuterie); const d = direction(e), p = avant; avant = d; if (!p || vol || doigts.size) return;
+    // On suit les écarts, pas la boussole : le regard part de là où il est, et un glissé reste possible.
+    const cap = Math.abs(d[1]) > 80 ? 0 : (d[0] - p[0] + 540) % 360 - 180; reste[0] += cap; reste[1] += d[1] - p[1];
+    if (Math.hypot(...reste) < 0.08) return; // tremblement du capteur
+    course += Math.hypot(...reste) * 0.35; if (course > 3) choisie(null); // la place choisie n'est plus celle qu'on regarde
+    lacet += reste[0] * 0.35; tangage += reste[1] * 0.35; reste = reste.map((x) => x * 0.65); viser();
+  }
+  function arreterMouvement() { clearTimeout(minuterie); if (suit) { suit = false; removeEventListener('deviceorientation', orienter); } mouvement.setAttribute('aria-pressed', 'false'); }
+  function sansMouvement() { // refusé, ou bloqué par le site qui contient le lecteur
+    const foyer = racine.activeElement === mouvement; arreterMouvement(); mouvement.hidden = true; zones = null; if (foyer) dedans.focus(); demander();
+    const mot = 'Le mouvement du téléphone n’est pas disponible ici. Glissez pour regarder.'; etat.textContent = mot; setTimeout(() => { if (etat.textContent === mot) etat.textContent = ''; }, 3500);
+  }
+  mouvement.onclick = async () => {
+    if (suit) { arreterMouvement(); return; }
+    if (accordRequis) { let accord = ''; try { accord = await Capteur.requestPermission(); } catch (e) { /* bloqué */ } if (!abord || signal.aborted) return; if (accord !== 'granted') { sansMouvement(); return; } }
+    suit = true; avant = null; reste = [0, 0]; course = 0; mouvement.setAttribute('aria-pressed', 'true'); addEventListener('deviceorientation', orienter, { signal });
+    clearTimeout(minuterie); minuterie = setTimeout(() => { if (suit && !avant) sansMouvement(); }, 1500);
+  };
+  let sonder = () => { // au premier « À bord » : le capteur répond-il ?
+    sonder = () => {}; if (!Capteur || !isSecureContext || !matchMedia('(pointer: coarse)').matches || document.featurePolicy?.allowsFeature('gyroscope') === false) return;
+    if (accordRequis && !navigator.userAgentData) { mouvement.hidden = false; /* Safari se tait avant l'accord ; Chrome connaît aussi cette demande, mais on peut l'écouter d'abord */ zones = null; } else { sonde = true; addEventListener('deviceorientation', orienter, { signal }); }
+  };
+
   let demande = 0;
   async function ouvrir(nom, garderRegard) { // charge puis montre une place de l'habitacle ; vrai si elle est affichée
     const n = ++demande, v = version, i = INT[nom], cle = v + '/' + i.image;
@@ -260,7 +295,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       return b;
     }));
     $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
-    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (!abord) fermerRepere(); zones = null; avancer();
+    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (abord) sonder(); else { fermerRepere(); arreterMouvement(); } zones = null; avancer();
   }
   bord.onclick = async () => {
     if (abord) { demande++; etat.textContent = ''; effacer(dedans, 1); abord = false; boutons(); taille(); if (!calme) dehors.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' }); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }

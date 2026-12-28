@@ -26,6 +26,19 @@ button:focus-visible,canvas:focus-visible{outline:3px solid var(--gt-accent);out
 #aide{margin:8px 0 0;font-size:.9rem;opacity:.75}
 :host([sans-versions]) #versions{display:none}
 #mention{position:absolute;left:10px;bottom:10px;padding:2px 9px;border-radius:99px;background:rgba(0,0,0,.5);color:#fff;font-size:.72rem;pointer-events:none}
+/* outils et repères posés sur l'habitacle */
+#outils{position:absolute;z-index:1;right:10px;top:10px;display:flex;gap:8px}
+#outils button{display:inline-flex;align-items:center;gap:8px;padding:0 13px;border-radius:99px;border-color:rgba(255,255,255,.35);background:rgba(18,18,20,.82);color:#fff;font-size:.88rem}
+#outils button[aria-pressed=true]{border-color:var(--gt-accent)}
+#outils i{width:12px;height:12px;border-radius:50%;border:2px solid #fff}#outils [aria-pressed=true] i{background:var(--gt-accent)}
+#points{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#points button{position:absolute;left:-22px;top:-22px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;pointer-events:auto;touch-action:none;transition:opacity .2s}
+#points button::before{content:"";position:absolute;inset:14px;border-radius:50%;border:4px solid #fff;background:#17181b;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 0 5px rgba(255,255,255,.22),0 2px 8px rgba(0,0,0,.6);transition:inset .15s,background .15s}
+#points button:hover::before{inset:12px}#points button[aria-expanded=true]::before{inset:12px;background:var(--gt-accent)}
+#points button:focus-visible{outline-offset:-5px}
+#points .loin{opacity:0;pointer-events:none}
+#legende{position:absolute;z-index:2;left:0;top:0;width:max-content;max-width:min(250px,calc(100% - 16px));margin:0;padding:9px 13px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:#151517;color:#f4f1ea;font-size:.88rem;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:pointer}
+#legende:empty{display:none}#legende b{display:block;font-size:.95rem}
 /* téléphone : « À bord » sur toute la largeur, puis les vues sur une seule ligne */
 @container (max-width:560px){#commandes{flex-direction:column;align-items:stretch}#bord{min-height:48px}#vues{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}#vues button{padding:0 2px;font-size:clamp(.72rem,3.5cqw,.95rem);letter-spacing:-.01em}}
 /* cadre large et bas (iframe) : boutons et aide sur la même ligne */
@@ -38,7 +51,7 @@ const corps = (vues) => `<div class="rang" id="versions" role="group" aria-label
 <p id="aide"></p></div>`;
 
 const VUE_3D = '<canvas id="vue" tabindex="0" aria-label="Voiture en 3D. Flèches pour tourner, plus et moins pour zoomer."></canvas>';
-const VUE_IMAGES = '<canvas id="vue" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-label="Tourner autour de la voiture, en images de synthèse. Flèches gauche et droite pour tourner, plus et moins pour zoomer."></canvas><canvas id="bordvue" tabindex="0" role="application" hidden style="touch-action:none" aria-label="Habitacle en images de synthèse. Flèches pour regarder autour, plus et moins pour zoomer, Échap pour sortir."></canvas><div id="charge" aria-hidden="true" hidden><i></i></div><span id="mention">Image de synthèse</span>';
+const VUE_IMAGES = '<canvas id="vue" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-label="Tourner autour de la voiture, en images de synthèse. Flèches gauche et droite pour tourner, plus et moins pour zoomer."></canvas><canvas id="bordvue" tabindex="0" role="application" hidden style="touch-action:none" aria-label="Habitacle en images de synthèse. Flèches pour regarder autour, plus et moins pour zoomer, Échap pour sortir."></canvas><div id="outils" hidden><button type="button" id="reperes" aria-pressed="true"><i></i>Repères</button></div><div id="points" role="group" aria-label="Repères de l’habitacle" hidden></div><p id="legende" role="status"></p><div id="charge" aria-hidden="true" hidden><i></i></div><span id="mention">Image de synthèse</span>';
 const requete = new URL(import.meta.url).search; // ?v=… suivi par les fichiers chargés à la demande
 
 class Gt3rsViewer extends HTMLElement {

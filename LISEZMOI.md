@@ -43,6 +43,10 @@ Ajoute un numéro à l'adresse du script, et change-le à chaque mise à jour : 
 - Flèches pour tourner ou regarder, plus et moins pour zoomer, Échap pour sortir de l'habitacle.
 - Si le visiteur a demandé moins d'animations dans son système, la voiture tourne sans élan ni fondu.
 
+### Repères à bord
+
+De petits points ronds, accrochés aux panoramas, ouvrent une courte légende (volant, compteurs, sélecteur PDK, écran, sièges…). Le bouton « Repères » les cache ou les montre. Au clavier, Tab passe de l'un à l'autre et tourne le regard vers ceux qui sont hors de vue ; Échap referme la légende. Les textes et les positions, en degrés, sont dans `gt3rs/reperes.js` : à revérifier si un modèle d'habitacle bouge. Ils n'existent qu'avec les images calculées d'avance.
+
 ## Versions
 
 | `version` | Voiture |
@@ -79,7 +83,7 @@ gt3rs-viewer {
 - `gt3rs-interieur.glb` : 3,9 Mo, 154 000 triangles, chargé au premier « À bord ».
 - `cayman-s-exterieur.glb` : 2,1 Mo, 139 000 triangles, chargé quand la version `cayman` est choisie.
 - `cayman-s-interieur.glb` : 3,3 Mo, 122 000 triangles, chargé au premier « À bord » de la Cayman S.
-- `gt3rs-viewer.js`, `images.js`, `temps-reel.js` et `three/` : le code. `three/` vient de three.js r180.
+- `gt3rs-viewer.js`, `images.js`, `reperes.js`, `temps-reel.js` et `three/` : le code. `three/` vient de three.js r180.
 
 Les `.glb` utilisent l'extension `KHR_mesh_quantization` : three.js et model-viewer la lisent, un autre logiciel doit la prendre en charge. Ouverts seuls, ils montrent les teintes GT Silver et toutes les pièces des trois versions à la fois ; c'est le lecteur qui trie par nom (`v1119`, `v1398`, `v1292`).
 

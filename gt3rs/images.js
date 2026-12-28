@@ -114,6 +114,20 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   function liberer(garder) { if (gl) for (const k in textures) if (!k.startsWith(garder + '/')) { gl.deleteTexture(textures[k]); delete textures[k]; } }
   const chargerPano = (v, n) => (panos[v + '/' + n] ??= image(url(v, n)).catch((e) => { delete panos[v + '/' + n]; throw e; }));
   const demiChamps = () => { const v = Math.tan(champ * RAD / 2); return [v * dedans.width / dedans.height, v]; };
+  // Fait glisser le regard ; le moindre geste du visiteur l'arrête.
+  let vol = 0;
+  function poser() { cancelAnimationFrame(vol); vol = 0; }
+  function planer(l, t, f, duree = 600) {
+    poser(); l = lacet + ((l - lacet) % 360 + 540) % 360 - 180; // par le chemin le plus court
+    if (calme) { lacet = l; tangage = t; champ = f; viser(); return; }
+    const de = [lacet, tangage, champ], debut = performance.now();
+    const pas = (h) => {
+      const k = Math.max(0, Math.min(1, (h - debut) / duree)), e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2;
+      vol = k < 1 && abord && !signal.aborted ? requestAnimationFrame(pas) : 0;
+      [lacet, tangage, champ] = [l, t, f].map((x, i) => de[i] + (x - de[i]) * e); viser();
+    };
+    vol = requestAnimationFrame(pas);
+  }
   function viser() {
     const i = INT[vueInt], [h, v] = demiChamps().map((x) => Math.atan(x) / RAD);
     if (i.bornes) { const [cote, bas, haut] = i.bornes, l = Math.max(0, cote - h); lacet = Math.max(-l, Math.min(l, lacet)); tangage = Math.max(bas + v, Math.min(haut - v, tangage)); }
@@ -122,10 +136,10 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   }
   const large = () => Math.min(88, 2 * Math.atan(Math.tan((INT[vueInt].bornes ? 74 : 60) * RAD) * dedans.height / dedans.width) / RAD); // au plus 120 degrés de large
   function regarder(nom) {
-    vueInt = nom; const [l, t, f] = INT[nom].regard, a = dedans.width / dedans.height || 1;
+    poser(); vueInt = nom; const [l, t, f] = INT[nom].regard, a = dedans.width / dedans.height || 1;
     lacet = l; tangage = t; champ = Math.min(88, 2 * Math.atan(Math.min(Math.tan(f * RAD / 2) * Math.max(1, 1.15 / a), Math.tan(50 * RAD) / a)) / RAD); viser();
   }
-  function zoomInt(f) { champ = Math.max(18, Math.min(large(), champ * f)); viser(); }
+  function zoomInt(f) { poser(); champ = Math.max(18, Math.min(large(), champ * f)); viser(); }
   function peindreInt() {
     if (!montre || !dedans.width || !preparer()) return;
     const u = (n) => gl.getUniformLocation(prog, n), { v, i, fond, fin } = montre;
@@ -134,15 +148,67 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.uniform1i(u('fond'), 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); gl.uniform1i(u('fin'), 1); gl.uniform1f(u('avecFin'), fin ? 1 : 0); gl.activeTexture(gl.TEXTURE0);
     gl.uniform4fv(u('cadre'), i.cadre ?? ENTIER); gl.uniform4fv(u('cadre2'), AVANT);
-    gl.uniform2fv(u('champ'), demiChamps()); gl.uniform2f(u('regard'), lacet * RAD, tangage * RAD); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform2fv(u('champ'), demiChamps()); gl.uniform2f(u('regard'), lacet * RAD, tangage * RAD); gl.drawArrays(gl.TRIANGLES, 0, 3); placerReperes();
   }
+
+  // ---------- repères : des boutons accrochés au panorama, avec une courte légende (textes et positions dans reperes.js)
+  const points = $('points'), legende = $('legende'), bascule = $('reperes');
+  let REPERES = null, liste = [], cleListe = '', ouvert = null, avecReperes = true, zones = null; // zones : ce que les repères ne doivent pas recouvrir
+  import(new URL(`reperes.js${new URL(base).search}`, base).href).then((m) => { REPERES = m.REPERES; if (montre) garnir(); if (abord) { boutons(); choisie(vueInt); demander(); } }, (e) => console.warn(e.message));
+  function garnir() { // les repères du panorama affiché
+    const cle = montre.v + '/' + montre.i.image; if (!REPERES || cle === cleListe) return;
+    cleListe = cle; fermerRepere();
+    liste = (REPERES[montre.v]?.[montre.i.image] ?? []).map(([nom, texte, l, t]) => {
+      const b = document.createElement('button'), r = { nom, texte, l, t, b, clavier: false }; b.type = 'button'; b.className = 'loin'; b.setAttribute('aria-label', nom); b.setAttribute('aria-expanded', 'false');
+      b.onclick = () => { if (ouvert === r) fermerRepere(); else ouvrirRepere(r); };
+      b.onfocus = () => { if (b.matches(':focus-visible') && ouvert !== r) { ouvrirRepere(r); r.clavier = true; } };
+      b.onblur = () => { if (r.clavier && ouvert === r) fermerRepere(); };
+      return r;
+    });
+    points.replaceChildren(...liste.map((r) => r.b));
+  }
+  function fermerRepere() { if (!ouvert) return; ouvert.b.setAttribute('aria-expanded', 'false'); ouvert.clavier = false; ouvert = null; legende.replaceChildren(); }
+  function ouvrirRepere(r) {
+    fermerRepere(); ouvert = r; r.b.setAttribute('aria-expanded', 'true');
+    const titre = document.createElement('b'); titre.textContent = r.nom; legende.replaceChildren(titre, r.texte);
+    if (r.b.classList.contains('loin')) { choisie(null); planer(r.l, r.t, champ); } else demander(); // hors de vue : on tourne la tête vers lui
+  }
+  function placerReperes() {
+    if (!abord || !avecReperes || !liste.length) return;
+    const L = scene.clientWidth, H = scene.clientHeight, [h, v] = demiChamps(), s = Math.sin(tangage * RAD), c = Math.cos(tangage * RAD), pris = [];
+    zones ??= ['reserver', 'outils', 'mention'].map($).map((z) => [z.offsetLeft, z.offsetTop, z.offsetLeft + z.offsetWidth, z.offsetTop + z.offsetHeight]);
+    for (const r of ouvert ? [ouvert, ...liste.filter((x) => x !== ouvert)] : liste) {
+      const l = (r.l - lacet) * RAD, t = r.t * RAD, y = Math.sin(t), z = Math.cos(t) * Math.cos(l), fond = z * c + y * s, d = Math.max(fond, 0.05);
+      const x = L / 2 * (1 + Math.cos(t) * Math.sin(l) / d / h), Y = H / 2 * (1 - (y * c - z * s) / d / v);
+      r.vu = fond > 0.05 && x > 12 && x < L - 12 && Y > 12 && Y < H - 12 && !zones.some(([a, b, e, f]) => x > a - 14 && x < e + 14 && Y > b - 14 && Y < f + 14) && !pris.some(([a, b]) => Math.hypot(a - x, b - Y) < 36);
+      if (r.vu) pris.push([x, Y]);
+      r.x = Math.max(22, Math.min(L - 22, x)); r.y = Math.max(22, Math.min(H - 22, Y)); // toujours dans le cadre, sinon le navigateur le ferait défiler au clavier
+    }
+    if (ouvert && !ouvert.vu && !vol) fermerRepere();
+    if (ouvert) {
+      const { x, y } = ouvert, l = legende.offsetWidth, m = legende.offsetHeight, X = Math.max(8, Math.min(L - l - 8, x - l / 2));
+      const libre = (b) => b >= 8 && b + m <= H - 8 && !zones.some((z) => X < z[2] + 6 && X + l > z[0] - 6 && b < z[3] + 6 && b + m > z[1] - 6);
+      const haut = y - 20 - m, bas = y + 20, b = libre(haut) ? haut : libre(bas) ? bas : haut >= 8 ? haut : Math.min(bas, H - m - 8);
+      legende.style.transform = `translate(${Math.round(X)}px,${Math.round(b)}px)`;
+    }
+    for (const r of liste) { r.b.classList.toggle('loin', !r.vu); r.b.style.transform = `translate(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px)`; }
+  }
+  bascule.onclick = () => { avecReperes = !avecReperes; bascule.setAttribute('aria-pressed', avecReperes); points.hidden = !avecReperes; fermerRepere(); demander(); };
+  legende.onclick = fermerRepere;
+  // Un glissé commencé sur un repère fait tourner le regard, comme partout ailleurs.
+  let appui = null;
+  points.addEventListener('pointerdown', (e) => { if (!e.button) { poser(); appui = [e.pointerId, e.clientX, e.clientY]; } });
+  points.addEventListener('pointermove', (e) => {
+    if (appui?.[0] !== e.pointerId || !e.buttons || Math.hypot(e.clientX - appui[1], e.clientY - appui[2]) < 6) return;
+    appui = null; dedans.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; parti = true;
+  });
   let demande = 0;
   async function ouvrir(nom, garderRegard) { // charge puis montre une place de l'habitacle ; vrai si elle est affichée
     const n = ++demande, v = version, i = INT[nom], cle = v + '/' + i.image;
     if (!textures[cle]) etat.textContent = 'Chargement de l’habitacle…';
     const fond = await chargerPano(v, i.image);
     if (n !== demande || v !== version || signal.aborted) return false;
-    etat.textContent = ''; liberer(v); montre = { v, i, fond, fin: null };
+    etat.textContent = ''; liberer(v); montre = { v, i, fond, fin: null }; garnir();
     if (!garderRegard) regarder(nom); else demander();
     if (i.detail) chargerPano(v, i.detail).then((d) => { if (montre?.v === v && montre.i.image === i.image) { montre.fin = d; demander(); } }, () => {});
     return true;
@@ -157,8 +223,8 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       b.onclick = async () => { if (!abord) { placerExt(n); choisie(n); return; } try { if (await ouvrir(n)) choisie(n); } catch (e) { console.warn(e.message); etat.textContent = 'Cette vue n’a pas pu être chargée. Réessayez.'; } };
       return b;
     }));
-    $('aide').textContent = (abord ? 'Glissez pour regarder autour de vous. ' : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
-    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; avancer();
+    $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Images de synthèse, pas des photographies.';
+    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (!abord) fermerRepere(); zones = null; avancer();
   }
   bord.onclick = async () => {
     if (abord) { demande++; etat.textContent = ''; abord = false; boutons(); taille(); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
@@ -186,7 +252,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   $('reserver').onclick = () => hote.dispatchEvent(new CustomEvent('reserver', { bubbles: true, composed: true, detail: { version, nom: INFOS[version].nom } }));
 
   // ---------- gestes, molette, clavier
-  const doigts = new Map(); let ecart = 0, quand = 0, parti = false, depart = 0;
+  const doigts = new Map(); let ecart = 0, quand = 0, parti = false, depart = 0, touche = [0, 0];
   const relacher = (e) => {
     if (!doigts.delete(e.pointerId)) return;
     ecart = 0; clearTimeout(pause); if (abord || doigts.size) { parti = doigts.size > 0; elan = 0; return; }
@@ -196,7 +262,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   // Deux doigts sur la voiture : c'est un zoom, pas un défilement de la page.
   dehors.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
   for (const c of [dehors, dedans]) {
-    c.addEventListener('pointerdown', (e) => { if (e.button) return; c.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; elan = 0; but = null; parti = e.pointerType !== 'touch' || abord; depart = e.clientX; quand = e.timeStamp; });
+    c.addEventListener('pointerdown', (e) => { if (e.button) return; poser(); c.setPointerCapture(e.pointerId); doigts.set(e.pointerId, [e.clientX, e.clientY]); ecart = 0; elan = 0; but = null; parti = e.pointerType !== 'touch' || abord; depart = e.clientX; quand = e.timeStamp; touche = [e.clientX, e.clientY]; });
     c.addEventListener('pointermove', (e) => {
       const p = doigts.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p[0], dy = e.clientY - p[1]; doigts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -209,11 +275,15 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       clearTimeout(pause); pause = setTimeout(() => { if (doigts.size === 1 && !abord) { elan = 0; glisser(Math.round(angle), 90); } }, 90);
     });
     c.addEventListener('pointerup', relacher); c.addEventListener('pointercancel', relacher);
+  }
+  dedans.addEventListener('click', (e) => { if (Math.hypot(e.clientX - touche[0], e.clientY - touche[1]) < 6) fermerRepere(); }); // toucher à côté referme la légende
+  for (const c of [dehors, dedans, points]) {
     c.addEventListener('keydown', (e) => {
       const f = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], z = { '+': 0.9, '=': 0.9, '-': 1.1 }[e.key];
+      if (e.key === 'Escape' && ouvert) { fermerRepere(); return; }
       if (e.key === 'Escape' && abord) { bord.click(); bord.focus(); return; }
       if (e.ctrlKey || e.metaKey || e.altKey || !f && !z || (!abord && f?.[1])) return;
-      e.preventDefault(); if (f) choisie(null);
+      e.preventDefault(); poser(); if (f) choisie(null);
       if (abord) { if (f) { lacet += f[0] * 5; tangage += f[1] * 4; viser(); } else zoomInt(z); } else if (f) { elan = 0; glisser(Math.round(but ?? angle) + f[0], 70); } else zoomExt(1 / z);
     });
   }
@@ -222,7 +292,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
 
   function taille() {
     const r = Math.min(devicePixelRatio, scene.clientWidth < 560 ? 3 : 2), W = Math.round(scene.clientWidth * r), H = Math.round(scene.clientHeight * r), c = abord ? dedans : dehors; if (!W || !H || (c.width === W && c.height === H)) return;
-    const avant = c.width / c.height; c.width = W; c.height = H;
+    const avant = c.width / c.height; c.width = W; c.height = H; zones = null;
     if (abord) { const n = Object.keys(boutonsVue).find((k) => boutonsVue[k].getAttribute('aria-pressed') === 'true'); if (n && Math.abs(avant - W / H) > 0.15) regarder(n); else { champ = Math.min(champ, large()); viser(); } prevu && cancelAnimationFrame(prevu); prevu = 0; peindreInt(); }
     else peindreExt();
   }

@@ -40,6 +40,16 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   const url = (v, n) => new URL(`images/${v}/${n}.webp${new URL(base).search}`, base).href;
   const demander = () => { if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; if (!signal.aborted) (abord ? peindreInt : peindreExt)(); }); };
 
+  // ---------- passages : la dernière image affichée s'efface par-dessus la nouvelle. L'état change tout de suite, seul l'œil attend.
+  const voile = $('voile'); let passage = null;
+  function effacer(source, echelle) {
+    if (calme || !source.width || !source.height || !voile.animate) return;
+    if (source === dedans) peindreInt(); // WebGL ne garde pas son image : on la redessine juste avant de la copier
+    voile.width = source.width; voile.height = source.height; voile.getContext('2d').drawImage(source, 0, 0); voile.hidden = false;
+    passage?.cancel(); passage = voile.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `scale(${echelle})` }], { duration: 560, easing: 'cubic-bezier(.4,0,.2,1)' });
+    passage.onfinish = () => { voile.hidden = true; voile.width = voile.height = 1; };
+  }
+
   // ---------- dehors : une image tous les 7,5 degrés, chargées de proche en proche
   const tours = {}; // version -> images déjà reçues
   let angle = EXT['Trois quarts'], zoom = 1, elan = 0, but = null, inertie = 160, pause = 0; // but : image vers laquelle la vue glisse
@@ -135,9 +145,14 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     demander();
   }
   const large = () => Math.min(88, 2 * Math.atan(Math.tan((INT[vueInt].bornes ? 74 : 60) * RAD) * dedans.height / dedans.width) / RAD); // au plus 120 degrés de large
-  function regarder(nom) {
+  function regarder(nom, passe) { // passe : « glisse » dans le même panorama, « avance » en arrivant dans un autre
+    const [l0, t0, f0] = [lacet, tangage, champ];
     poser(); vueInt = nom; const [l, t, f] = INT[nom].regard, a = dedans.width / dedans.height || 1;
     lacet = l; tangage = t; champ = Math.min(88, 2 * Math.atan(Math.min(Math.tan(f * RAD / 2) * Math.max(1, 1.15 / a), Math.tan(50 * RAD) / a)) / RAD); viser();
+    if (calme || !passe) return;
+    const [l1, t1, f1] = [lacet, tangage, champ];
+    if (passe === 'glisse') [lacet, tangage, champ] = [l0, t0, f0]; else champ = Math.max(f1, Math.min(large(), f1 * 1.16));
+    planer(l1, t1, f1, 700);
   }
   function zoomInt(f) { poser(); champ = Math.max(18, Math.min(large(), champ * f)); viser(); }
   function peindreInt() {
@@ -159,7 +174,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     const cle = montre.v + '/' + montre.i.image; if (!REPERES || cle === cleListe) return;
     cleListe = cle; fermerRepere();
     liste = (REPERES[montre.v]?.[montre.i.image] ?? []).map(([nom, texte, l, t]) => {
-      const b = document.createElement('button'), r = { nom, texte, l, t, b, clavier: false }; b.type = 'button'; b.className = 'loin'; b.setAttribute('aria-label', nom); b.setAttribute('aria-expanded', 'false');
+      const b = document.createElement('button'), r = { nom, texte, l, t, b, clavier: false }; b.type = 'button'; b.className = 'loin'; b.setAttribute('aria-label', 'Repère : ' + nom); b.setAttribute('aria-expanded', 'false');
       b.onclick = () => { if (ouvert === r) fermerRepere(); else ouvrirRepere(r); };
       b.onfocus = () => { if (b.matches(':focus-visible') && ouvert !== r) { ouvrirRepere(r); r.clavier = true; } };
       b.onblur = () => { if (r.clavier && ouvert === r) fermerRepere(); };
@@ -208,8 +223,10 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     if (!textures[cle]) etat.textContent = 'Chargement de l’habitacle…';
     const fond = await chargerPano(v, i.image);
     if (n !== demande || v !== version || signal.aborted) return false;
-    etat.textContent = ''; liberer(v); montre = { v, i, fond, fin: null }; garnir();
-    if (!garderRegard) regarder(nom); else demander();
+    etat.textContent = ''; const change = montre?.v !== v || montre.i.image !== i.image;
+    if (abord && montre && change) effacer(dedans, montre.v === v ? 1.1 : 1); // autre place : un pas en avant ; autre voiture : simple fondu
+    liberer(v); montre = { v, i, fond, fin: null }; garnir();
+    if (!garderRegard) regarder(nom, abord && (change ? 'avance' : 'glisse')); else demander();
     if (i.detail) chargerPano(v, i.detail).then((d) => { if (montre?.v === v && montre.i.image === i.image) { montre.fin = d; demander(); } }, () => {});
     return true;
   }
@@ -227,13 +244,13 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
     bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (!abord) fermerRepere(); zones = null; avancer();
   }
   bord.onclick = async () => {
-    if (abord) { demande++; etat.textContent = ''; abord = false; boutons(); taille(); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
+    if (abord) { demande++; etat.textContent = ''; effacer(dedans, 1); abord = false; boutons(); taille(); if (!calme) dehors.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' }); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }
     if (!preparer()) { etat.textContent = 'L’habitacle ne peut pas s’afficher sur ce navigateur.'; return; }
     bord.disabled = true; const v = version;
     try { if (!await ouvrir('Conducteur', true)) return; }
     catch (e) { console.warn(e.message); if (v === version) secours(v, true); return; }
     finally { if (v === version) bord.disabled = false; }
-    abord = true; boutons(); taille(); regarder('Conducteur'); choisie('Conducteur');
+    effacer(dehors, 1.3); abord = true; boutons(); taille(); regarder('Conducteur', 'avance'); choisie('Conducteur');
   };
   async function afficher() { // la voiture choisie, dehors
     const v = version, t = setTimeout(() => { if (v === version && !abord) { etat.textContent = 'Chargement de la voiture…'; scene.classList.add('attente'); } }, 150);

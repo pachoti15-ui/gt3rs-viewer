@@ -84,7 +84,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 </div>
 
 <!-- ?v= : à changer à chaque mise à jour du code OU des images ; il est repris dans l'adresse de tous les fichiers -->
-<script type="module" src="gt3rs/gt3rs-viewer.js?v=images16"></script>
+<script type="module" src="gt3rs/gt3rs-viewer.js?v=images17"></script>
 <script>
 (function () {
   var viewer = document.querySelector('gt3rs-viewer');
@@ -96,12 +96,17 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     courant = v;
     boutons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === v); });
   }
-  boutons.forEach(function (b) {
-    b.addEventListener('click', function () {
-      marquer(b.dataset.v);
-      if (viewer.getAttribute('version') !== b.dataset.v) viewer.setAttribute('version', b.dataset.v);
-    });
-  });
+  function choisir(b) {
+    marquer(b.dataset.v);
+    if (viewer.getAttribute('version') !== b.dataset.v) viewer.setAttribute('version', b.dataset.v);
+  }
+  boutons.forEach(function (b) { b.addEventListener('click', function () { choisir(b); }); });
+  // les cartes du site choisissent la voiture : adresse « ?formule=4 », ou message « formule=4 » envoyé à l'iframe
+  function depuis(texte) {
+    var m = /(?:^|[?&])formule=([246])(?:&|$)/.exec(String(texte)), b = m && boutons.filter(function (x) { return x.dataset.t === m[1]; })[0];
+    if (b) { fermer(); choisir(b); }
+  }
+  window.addEventListener('message', function (e) { if (typeof e.data === 'string') depuis(e.data); });
   viewer.addEventListener('version', function (e) { if (e.detail && e.detail.version) marquer(e.detail.version); });
 
 
@@ -138,6 +143,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
     if (retour) retour.focus(); // le clavier reprend là où il était
   }
   viewer.addEventListener('reserver', ouvrir);
+  depuis(location.search);
   document.getElementById('fermer').addEventListener('click', fermer);
   voile.addEventListener('click', function (e) { if (e.target === voile) fermer(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermer(); });

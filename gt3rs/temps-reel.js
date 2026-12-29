@@ -204,7 +204,7 @@ export async function lancer(hote, racine_, INFOS, signal, versBord) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { orbite.autoRotate = false; (abord ? placerInt : placerExt)(n); choisie(n); }; return (vuesEl[n] = b);
     }));
     $('aide').textContent = (abord ? 'Glissez pour regarder autour de vous. ' : 'Glissez sur la voiture pour la faire tourner. ') + (matchMedia('(hover: hover) and (pointer: fine)').matches ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.';
-    $('bord').textContent = abord ? 'Sortir' : 'À bord'; scene3d.classList.toggle('bord', abord); $('reserver').hidden = !abord;
+    $('bord').textContent = abord ? 'Sortir' : 'À bord'; scene3d.classList.toggle('bord', abord); $('reserver').hidden = false;
   }
   function ambiance() {
     monde.environment = abord ? envCiel : envStudio; monde.background = abord ? ciel : null; monde.environmentIntensity = abord ? 0.9 : 1;

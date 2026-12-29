@@ -90,11 +90,11 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
   const PROFIL = EXT['Profil'], entree = $('entree'); let devant = false, zoomBut = null;
   function approcher() {
     if (abord || devant || !tours[version]?.images.length) return;
-    devant = true; entree.hidden = false; finirIntro(); elan = 0; choisie('Profil');
+    devant = true; entree.hidden = false; $('reserver').hidden = true; finirIntro(); elan = 0; choisie('Profil');
     glisser(Math.round(angle + ((PROFIL - angle) % VUES + VUES * 1.5) % VUES - VUES / 2), 230); viserZoom(1.55); dire();
     etat.textContent = '';
   }
-  function reculer(garderZoom) { if (!devant) return; devant = false; entree.hidden = true; if (!garderZoom) viserZoom(1); }
+  function reculer(garderZoom) { if (!devant) return; devant = false; entree.hidden = true; $('reserver').hidden = false; if (!garderZoom) viserZoom(1); }
   function viserZoom(z) { if (calme) { zoom = z; zoomBut = null; demander(); } else { zoomBut = z; bouger(); } }
   $('entrer').onclick = () => bord.onclick();
   $('retour').onclick = () => { reculer(); dehors.focus({ preventScroll: true }); };
@@ -322,7 +322,7 @@ export function lancer(hote, racine, INFOS, signal, base, secours, versBord) {
       return b;
     }));
     $('aide').textContent = (abord ? (REPERES ? 'Glissez pour regarder, touchez un point pour en savoir plus. ' : 'Glissez pour regarder autour de vous. ') : 'Glissez sur la voiture pour la faire tourner, touchez-la pour monter à bord. ') + (souris ? (abord ? 'Molette' : 'Ctrl + molette') : 'Écartez deux doigts') + ' pour zoomer.' + ' Voiture en images de synthèse, décor photographié.';
-    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (abord) sonder(); else { fermerRepere(); arreterMouvement(); } zones = null; avancer();
+    bord.textContent = abord ? 'Sortir' : 'À bord'; scene.classList.toggle('bord', abord); $('reserver').hidden = !abord && devant; dehors.hidden = abord; dedans.hidden = !abord; $('outils').hidden = !abord; points.hidden = !abord || !avecReperes; if (abord) sonder(); else { fermerRepere(); arreterMouvement(); } zones = null; avancer();
   }
   bord.onclick = async () => {
     if (abord) { demande++; etat.textContent = ''; effacer(dedans, 1); peinte = null; abord = false; boutons(); taille(); if (!calme) dehors.animate?.([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.2,.7,.2,1)' }); choisie(null); if (!tours[version]?.images.length) await afficher(); placerExt('Trois quarts'); choisie('Trois quarts'); return; }

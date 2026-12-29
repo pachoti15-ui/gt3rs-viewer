@@ -38,10 +38,10 @@ const CAYMAN = {
 const gt3rs = (fil, siege, sieges) => ({
   conducteur: [
     ['Volant', VOLANT_GT, -16, -30.5],
-    ['Compteurs', COMPTEURS_GT, 0, -18],
+    ['Compteurs', COMPTEURS_GT, 0, -13.5],
     ['Sélecteur PDK', PDK_GT, 36, -31],
     ['Écran central', ECRAN, 28, -16.5],
-    ['Sport Chrono', CHRONO, 24.5, -8.4],
+    ['Sport Chrono', CHRONO, 24.5, -6.6],
     ['Aérateurs', 'Aérateurs fins, entre l’écran et les commandes de climatisation.', 26, -25.4],
     ['Siège passager', siege, 68, -38],
   ],
@@ -50,7 +50,7 @@ const gt3rs = (fil, siege, sieges) => ({
     ['Écran central', ECRAN, -29, -17.5],
     ['Sélecteur PDK', PDK_GT, -39.4, -31.5],
     ['Aérateurs', 'Aérateurs fins, entre l’écran et les commandes de climatisation.', -29.5, -27],
-    ['Sport Chrono', CHRONO, -26.3, -9],
+    ['Sport Chrono', CHRONO, -26.3, -7.4],
     ['Volant', 'Repère clair en haut du volant : roues droites, il pointe vers le ciel.', -52.4, -20.5],
     ['Siège conducteur', `Votre place en piste, surpiquée de ${fil}.`, -75, -37],
   ],

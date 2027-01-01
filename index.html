@@ -60,7 +60,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
   </div>
 
   <gt3rs-viewer version="cayman" sans-versions></gt3rs-viewer>
-  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voitures en images de synthèse, à titre d'exemple. Prix des formules 4 et 6 tours à confirmer.</p>
+  <p class="note">Maquette non officielle, non affiliée à Sprint Racing. Voitures en images de synthèse, à titre d'exemple. Prix des formules à confirmer.</p>
 </main>
 
 <div class="voile" id="voile" role="dialog" aria-modal="true" aria-labelledby="titre-res">
@@ -72,7 +72,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
       <div><dt>Voiture</dt><dd id="r-voiture"></dd></div>
       <div><dt>Prix</dt><dd id="r-prix"></dd></div>
     </dl>
-    <label class="cadeau"><input type="checkbox" id="cadeau"> J'offre ces tours (bon cadeau par e-mail)</label>
+    <label class="cadeau"><input type="checkbox" id="cadeau"> J'offre ces tours (bon cadeau)</label>
     <div class="barre" id="barre" aria-hidden="true"><i></i></div>
     <p class="merci" id="merci" role="status"></p>
     <p class="debit" id="debit">Paiement de démonstration — aucun débit réel. Aucun numéro de carte n'est demandé.</p>
@@ -89,7 +89,7 @@ label.cadeau input{width:20px;height:20px;accent-color:var(--acc)}
 (function () {
   var viewer = document.querySelector('gt3rs-viewer');
   var boutons = Array.prototype.slice.call(document.querySelectorAll('.formules button'));
-  var PRIX = { '2': '68 €', '4': 'à confirmer', '6': 'à confirmer' };
+  var PRIX = { '2': 'à confirmer', '4': 'à confirmer', '6': 'à confirmer' };
   var FORMULE = { 'cayman': ['2', 'Découverte : 2 tours'], '1398': ['4', 'Conseillé : 4 tours'], '1292': ['6', 'Pilote : 6 tours'] };
   var courant = 'cayman';
   function marquer(v) {
